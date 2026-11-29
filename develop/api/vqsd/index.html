@@ -2574,7 +2574,7 @@
 <h3 id="vqs_slerp">vqs_slerp<a class="headerlink" href="#vqs_slerp" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="n">vqsd</span><span class="w"> </span><span class="n">vqs_slerp</span><span class="p">(</span><span class="n">vqsd</span><span class="w"> </span><span class="n">start</span><span class="p">,</span><span class="w"> </span><span class="n">vqsd</span><span class="w"> </span><span class="n">end</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">alpha</span><span class="p">)</span>
 </code></pre></div>
-<p>Per component spherical interpolation of the two inputs at the specified alpha. See quat_slerp(..)</p>
+<p>Per component spherical interpolation of the two inputs at the specified alpha. The function interpolates the rotation with quat_slerp(..), the translation with vector_lerp(..), and the scale with scalar_eerp(..). If the two scales have a different sign or if one scale is zero, the function uses scalar_lerp(..) for the scale.</p>
 <h3 id="vqs_slerp_no_scale">vqs_slerp_no_scale<a class="headerlink" href="#vqs_slerp_no_scale" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="n">vqsd</span><span class="w"> </span><span class="n">vqs_slerp_no_scale</span><span class="p">(</span><span class="n">vqsd</span><span class="w"> </span><span class="n">start</span><span class="p">,</span><span class="w"> </span><span class="n">vqsd</span><span class="w"> </span><span class="n">end</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">alpha</span><span class="p">)</span>
 </code></pre></div>
