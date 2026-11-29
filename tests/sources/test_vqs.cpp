@@ -65,14 +65,18 @@ static void test_vqs_interpolation(const FloatType threshold)
 	FloatType scale_ref = scalar_lerp(scale0, scale1, alpha);
 	ScalarType scale_ref_s = scalar_lerp(scalar_set(scale0), scalar_set(scale1), alpha_s);
 
+	// vqs_slerp interpolates the scale with eerp: the two scales have the same sign
+	FloatType scale_ref_eerp = scalar_eerp(scale0, scale1, alpha);
+	ScalarType scale_ref_eerp_s = scalar_eerp(scalar_set(scale0), scalar_set(scale1), alpha_s);
+
 	TransformType transform0 = vqs_set(quat0, trans0, scale0);
 	TransformType transform1 = vqs_set(quat1, trans1, scale1);
 
 	TransformType transform_ref_lerp = vqs_set(quat_ref_lerp, trans_ref, scale_ref);
-	TransformType transform_ref_slerp = vqs_set(quat_ref_slerp, trans_ref, scale_ref);
+	TransformType transform_ref_slerp = vqs_set(quat_ref_slerp, trans_ref, scale_ref_eerp);
 
 	TransformType transform_ref_lerp_s = vqs_set(quat_ref_lerp_s, trans_ref_s, scale_ref_s);
-	TransformType transform_ref_slerp_s = vqs_set(quat_ref_slerp_s, trans_ref_s, scale_ref_s);
+	TransformType transform_ref_slerp_s = vqs_set(quat_ref_slerp_s, trans_ref_s, scale_ref_eerp_s);
 
 	TransformType transform_lerp = vqs_lerp(transform0, transform1, alpha);
 	TransformType transform_lerp_s = vqs_lerp(transform0, transform1, alpha_s);
@@ -93,6 +97,53 @@ static void test_vqs_interpolation(const FloatType threshold)
 	CHECK(vector_all_near_equal3(vqs_get_translation(transform_slerp_s), vqs_get_translation(transform_ref_slerp_s), threshold));
 	CHECK(scalar_near_equal(vqs_get_scale(transform_slerp), vqs_get_scale(transform_ref_slerp), threshold));
 	CHECK(scalar_near_equal(vqs_get_scale(transform_slerp_s), vqs_get_scale(transform_ref_slerp_s), threshold));
+
+	// Positive scales use eerp
+	{
+		const TransformType pos0 = vqs_set(quat0, trans0, FloatType(2.0));
+		const TransformType pos1 = vqs_set(quat1, trans1, FloatType(8.0));
+		const TransformType pos_slerp = vqs_slerp(pos0, pos1, alpha);
+		const TransformType pos_slerp_s = vqs_slerp(pos0, pos1, alpha_s);
+		const FloatType pos_scale_ref = scalar_eerp(FloatType(2.0), FloatType(8.0), alpha);
+		CHECK(vqs_is_finite(pos_slerp));
+		CHECK(vqs_is_finite(pos_slerp_s));
+		CHECK(quat_near_equal(pos_slerp.rotation, quat_ref_slerp, threshold));
+		CHECK(vector_all_near_equal3(vqs_get_translation(pos_slerp), trans_ref, threshold));
+		CHECK(scalar_near_equal(vqs_get_scale(pos_slerp), pos_scale_ref, threshold));
+		CHECK(scalar_near_equal(vqs_get_scale(pos_slerp_s), pos_scale_ref, threshold));
+		CHECK(scalar_near_equal(vqs_get_scale(vqs_slerp(pos0, pos1, FloatType(0.0))), FloatType(2.0), threshold));
+		CHECK(scalar_near_equal(vqs_get_scale(vqs_slerp(pos0, pos1, FloatType(0.5))), FloatType(4.0), threshold));
+		CHECK(scalar_near_equal(vqs_get_scale(vqs_slerp(pos0, pos1, FloatType(1.0))), FloatType(8.0), threshold));
+	}
+
+	// When the two scales have a different sign or when one scale is zero, vqs_slerp uses lerp for the scale
+	{
+		const FloatType fallback_pairs[][2] =
+		{
+			{ FloatType(-1.0), FloatType(4.0) },
+			{ FloatType(4.0), FloatType(-1.0) },
+			{ FloatType(0.0), FloatType(5.0) },
+			{ FloatType(5.0), FloatType(0.0) },
+			{ FloatType(0.0), FloatType(-5.0) },
+			{ FloatType(-5.0), FloatType(0.0) },
+			{ FloatType(0.0), FloatType(0.0) },
+		};
+
+		for (const auto& pair : fallback_pairs)
+		{
+			const TransformType t0 = vqs_set(quat0, trans0, pair[0]);
+			const TransformType t1 = vqs_set(quat1, trans1, pair[1]);
+			const TransformType slerp_res = vqs_slerp(t0, t1, alpha);
+			const TransformType slerp_res_s = vqs_slerp(t0, t1, alpha_s);
+			const FloatType lerp_scale_ref = scalar_lerp(pair[0], pair[1], alpha);
+			CHECK(vqs_is_finite(slerp_res));
+			CHECK(vqs_is_finite(slerp_res_s));
+			CHECK(quat_near_equal(slerp_res.rotation, quat_ref_slerp, threshold));
+			CHECK(vector_all_near_equal3(vqs_get_translation(slerp_res), trans_ref, threshold));
+			CHECK(scalar_near_equal(vqs_get_scale(slerp_res), lerp_scale_ref, threshold));
+			CHECK(scalar_near_equal(vqs_get_scale(slerp_res_s), lerp_scale_ref, threshold));
+		}
+	}
 }
 
 template<typename TransformType, typename FloatType>

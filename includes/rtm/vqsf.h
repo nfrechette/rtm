@@ -27,6 +27,7 @@
 #include "rtm/math.h"
 #include "rtm/matrix3x3f.h"
 #include "rtm/quatf.h"
+#include "rtm/scalarf.h"
 #include "rtm/vector4f.h"
 #include "rtm/version.h"
 #include "rtm/impl/compiler_utils.h"
@@ -405,21 +406,49 @@ namespace rtm
 #endif
 
 	/// Per component spherical interpolation of the two inputs at the specified alpha.
-	/// See quat_slerp(..)
-	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vqsf RTM_SIMD_CALL vqs_slerp(vqsf_arg0 start, vqsf_arg1 end, float alpha) RTM_NO_EXCEPT
+	/// The function interpolates the rotation with quat_slerp(..), the translation with vector_lerp(..),
+	/// and the scale with scalar_eerp(..). If the two scales have a different sign or if one scale is
+	/// zero, the function uses scalar_lerp(..) for the scale.
+	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline vqsf RTM_SIMD_CALL vqs_slerp(vqsf_arg0 start, vqsf_arg1 end, float alpha) RTM_NO_EXCEPT
 	{
 		const quatf rotation = quat_slerp(start.rotation, end.rotation, alpha);
-		const vector4f translation_scale = vector_lerp(start.translation_scale, end.translation_scale, alpha);
+		vector4f translation_scale = vector_lerp(start.translation_scale, end.translation_scale, alpha);
+
+		// Eerp is not defined when the two scales have a different sign or when one scale is zero.
+		// In that case, we keep the linear interpolation for the scale.
+		const scalarf start_scale = vector_get_w_as_scalar(start.translation_scale);
+		const scalarf end_scale = vector_get_w_as_scalar(end.translation_scale);
+		const scalarf zero = scalar_set(0.0F);
+		if ((scalar_greater_than(start_scale, zero) && scalar_greater_than(end_scale, zero)) || (scalar_lower_than(start_scale, zero) && scalar_lower_than(end_scale, zero)))
+		{
+			const scalarf scale = scalar_eerp(start_scale, end_scale, scalar_set(alpha));
+			translation_scale = vector_set_w(translation_scale, scale);
+		}
+
 		return vqsf{ rotation, translation_scale };
 	}
 
 #if defined(RTM_SSE2_INTRINSICS)
 	/// Per component spherical interpolation of the two inputs at the specified alpha.
-	/// See quat_slerp(..)
-	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vqsf RTM_SIMD_CALL vqs_slerp(vqsf_arg0 start, vqsf_arg1 end, scalarf_arg2 alpha) RTM_NO_EXCEPT
+	/// The function interpolates the rotation with quat_slerp(..), the translation with vector_lerp(..),
+	/// and the scale with scalar_eerp(..). If the two scales have a different sign or if one scale is
+	/// zero, the function uses scalar_lerp(..) for the scale.
+	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline vqsf RTM_SIMD_CALL vqs_slerp(vqsf_arg0 start, vqsf_arg1 end, scalarf_arg2 alpha) RTM_NO_EXCEPT
 	{
 		const quatf rotation = quat_slerp(start.rotation, end.rotation, alpha);
-		const vector4f translation_scale = vector_lerp(start.translation_scale, end.translation_scale, alpha);
+		vector4f translation_scale = vector_lerp(start.translation_scale, end.translation_scale, alpha);
+
+		// Eerp is not defined when the two scales have a different sign or when one scale is zero.
+		// In that case, we keep the linear interpolation for the scale.
+		const scalarf start_scale = vector_get_w_as_scalar(start.translation_scale);
+		const scalarf end_scale = vector_get_w_as_scalar(end.translation_scale);
+		const scalarf zero = scalar_set(0.0F);
+		if ((scalar_greater_than(start_scale, zero) && scalar_greater_than(end_scale, zero)) || (scalar_lower_than(start_scale, zero) && scalar_lower_than(end_scale, zero)))
+		{
+			const scalarf scale = scalar_eerp(start_scale, end_scale, alpha);
+			translation_scale = vector_set_w(translation_scale, scale);
+		}
+
 		return vqsf{ rotation, translation_scale };
 	}
 #endif
