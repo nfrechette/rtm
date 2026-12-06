@@ -18,6 +18,8 @@ It offers an alternative to [GLM](https://github.com/g-truc/glm) and [DirectX Ma
 
 The [documentation site](https://nfrechette.github.io/rtm/) has the guides and the API reference of each public header. The site has one version for the `develop` branch and one version for each new release.
 
+The blog series [Representing Affine Transforms](https://nfrechette.github.io/2026/11/07/transforms_toc/) explains the transform types of RTM (VQ, VQS, VQV, VQM, and the affine matrix) and helps you to select one.
+
 ## Philosophy
 
 Much thought was put into designing the library for it to be as flexible and powerful as possible. To this end, the following decisions were made:
