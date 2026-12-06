@@ -31,6 +31,7 @@
 
 ### New features
 
+*  Add an AVX2 build and unit test workflow for GCC 15 and Clang 23
 *  Add `vqv_inverse_mul_point3(point, vqv)`: it multiplies a point with the inverse of a VQV transform. The result is exact, also with a non-uniform scale
 *  Add `vqv_mul_inverse(lhs, rhs)`: it computes lhs * inverse(rhs). When the scales are positive, `vqv_mul(vqv_mul_inverse(lhs, rhs), rhs)` is equal to lhs
 *  Add `vqv_inverse_mul(lhs, rhs)`: it computes inverse(lhs) * rhs. When the scales are positive, `vqv_mul(lhs, vqv_inverse_mul(lhs, rhs))` is equal to rhs. The result does not change when the origin of the world moves
