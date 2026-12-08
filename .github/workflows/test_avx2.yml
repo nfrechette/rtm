@@ -1,0 +1,37 @@
+name: test avx2
+
+on:
+  pull_request:
+    branches:
+      - '**'
+    paths-ignore:
+      - docs/**
+      - '**/*.md'
+
+permissions:
+  contents: read
+
+# Cancel the previous run of a pull request when it receives new commits
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        compiler: [gcc15, clang23]
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+      - name: Building (release-x64 AVX2)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -avx2 -build'
+      - name: Running unit tests (release-x64 AVX2)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -compiler ${{ matrix.compiler }} -config Release -cpu x64 -avx2 -unit_test'
