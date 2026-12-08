@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./docs/images/rtm_banner.jpg" alt="Realtime Math" width="720" />
+</p>
+
 [![CLA assistant](https://cla-assistant.io/readme/badge/nfrechette/rtm)](https://cla-assistant.io/nfrechette/rtm)
 [![All Contributors](https://img.shields.io/github/all-contributors/nfrechette/rtm)](CONTRIBUTORS.md)
 [![Build status](https://github.com/nfrechette/rtm/actions/workflows/build_push.yml/badge.svg)](https://github.com/nfrechette/rtm/actions/workflows/build_push.yml)

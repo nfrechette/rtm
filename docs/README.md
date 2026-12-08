@@ -1,3 +1,5 @@
+![Realtime Math](images/rtm_banner.jpg)
+
 # Documentation
 
 *  [API and other conventions](api_conventions.md)
