@@ -37,6 +37,7 @@
 *  The three functions compute the inverse when they need it and do not store it. An overload of each function takes a fallback scale and a threshold
 *  Add Linux ARMv7 cross compilation to `make.py` with GCC and Clang, `qemu-arm` runs the unit tests
 *  Add MinGW-w64 to `make.py` with `-compiler mingw`: the GCC or Clang of the MinGW environment in the `PATH` compiles the code, with the Ninja generator. CI builds and tests MinGW-w64 GCC (x86, x64) and Clang (x64) in MSYS2
+*  CI builds the unit tests for Android (ARMv7, ARM64) with the NDK for each pull request. CI does not run them: the runner has no Android device
 *  Add `vector_pack_half(input, output)` and `vector_unpack_half(input)` in rtm/packing/vector4f.h: they convert between a `vector4f` and four half-precision (IEEE 754 binary16) values. The pack rounds to the nearest value, ties to even. They use F16C on x64 and x86 when it is enabled, the NEON conversions on ARM64, and integer SIMD code on SSE2 and WASM
 *  With `-avx2`, `make.py` also enables F16C (`-mf16c`) on GCC and Clang
 *  Add unit tests that measure the error of `scalar_exp`, `scalar_log`, `vector_exp`, and `vector_log` in ulp: 1 ulp for float32 and 2 ulp for float64. The tests compile the scalar code path in the same executable and compare each result of the SIMD code path with it. The tests also check that `quat_normalize_deterministic` gives the same result on all the code paths
