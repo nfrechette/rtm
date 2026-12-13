@@ -329,8 +329,8 @@ def set_compiler_env(compiler, cpu):
 	if platform.system() != 'Linux':
 		return
 
-	if compiler == 'emscripten':
-		# Nothing to do for Emscripten
+	if compiler == 'emscripten' or compiler == 'android':
+		# Nothing to do: emcmake and the toolchain file of the NDK select the compiler
 		return
 
 	# The C and C++ compiler executables for each compiler
