@@ -548,6 +548,7 @@ namespace
 			case ulp_function::quat_length_reciprocal:	return 2.0;
 			case ulp_function::quat_lerp:		return 2.0;
 			case ulp_function::quat_slerp:		return 3.0;
+			case ulp_function::quat_from_euler:	return 1.0;
 			case ulp_function::quat_rotation_log:	return 3.0;
 			case ulp_function::quat_rotation_exp:	return 4.0;
 			case ulp_function::quat_from_matrix:	return 1.5;
