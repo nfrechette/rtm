@@ -51,6 +51,10 @@ jobs:
         uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
         with:
           args: 'python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu x64 -avx -build -unit_test'
+      - name: Building and running unit tests (release-x64 AVX2)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu x64 -avx2 -build -unit_test'
 
   linux-resolute-armv7:
     runs-on: ubuntu-latest
@@ -192,6 +196,10 @@ jobs:
         # Don't run AVX with arm64 and arm64ec
         if: ${{ !startsWith(matrix.cpu, 'arm64') }}
         run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (debug-${{ matrix.cpu }} AVX2)
+        # Don't run AVX2 with arm64 and arm64ec
+        if: ${{ !startsWith(matrix.cpu, 'arm64') }}
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -avx2 -build -unit_test
       - name: Building and running unit tests (release-${{ matrix.cpu }})
         run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -build -unit_test
       - name: Building and running unit tests (release-${{ matrix.cpu }} nosimd)
@@ -200,6 +208,10 @@ jobs:
         # Don't run AVX with arm64 and arm64ec
         if: ${{ !startsWith(matrix.cpu, 'arm64') }}
         run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }} AVX2)
+        # Don't run AVX2 with arm64 and arm64ec
+        if: ${{ !startsWith(matrix.cpu, 'arm64') }}
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -avx2 -build -unit_test
 
   vs2026:
     runs-on: windows-2025
@@ -227,6 +239,10 @@ jobs:
         # Don't run AVX with arm64 and arm64ec
         if: ${{ !startsWith(matrix.cpu, 'arm64') }}
         run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (debug-${{ matrix.cpu }} AVX2)
+        # Don't run AVX2 with arm64 and arm64ec
+        if: ${{ !startsWith(matrix.cpu, 'arm64') }}
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -avx2 -build -unit_test
       - name: Building and running unit tests (release-${{ matrix.cpu }})
         run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -build -unit_test
       - name: Building and running unit tests (release-${{ matrix.cpu }} nosimd)
@@ -235,6 +251,10 @@ jobs:
         # Don't run AVX with arm64 and arm64ec
         if: ${{ !startsWith(matrix.cpu, 'arm64') }}
         run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }} AVX2)
+        # Don't run AVX2 with arm64 and arm64ec
+        if: ${{ !startsWith(matrix.cpu, 'arm64') }}
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -avx2 -build -unit_test
 
   mingw:
     runs-on: windows-2025
@@ -273,9 +293,13 @@ jobs:
         run: python make.py -ci -clean -compiler mingw -config Debug -cpu ${{ matrix.cpu }} -nosimd -build -unit_test
       - name: Building and running unit tests (debug-${{ matrix.cpu }} AVX)
         run: python make.py -ci -clean -compiler mingw -config Debug -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (debug-${{ matrix.cpu }} AVX2)
+        run: python make.py -ci -clean -compiler mingw -config Debug -cpu ${{ matrix.cpu }} -avx2 -build -unit_test
       - name: Building and running unit tests (release-${{ matrix.cpu }})
         run: python make.py -ci -clean -compiler mingw -config Release -cpu ${{ matrix.cpu }} -build -unit_test
       - name: Building and running unit tests (release-${{ matrix.cpu }} nosimd)
         run: python make.py -ci -clean -compiler mingw -config Release -cpu ${{ matrix.cpu }} -nosimd -build -unit_test
       - name: Building and running unit tests (release-${{ matrix.cpu }} AVX)
         run: python make.py -ci -clean -compiler mingw -config Release -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }} AVX2)
+        run: python make.py -ci -clean -compiler mingw -config Release -cpu ${{ matrix.cpu }} -avx2 -build -unit_test

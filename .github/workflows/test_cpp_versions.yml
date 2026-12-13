@@ -44,6 +44,10 @@ jobs:
         uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
         with:
           args: 'python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu x64 -cpp_version ${{ matrix.cpp_version }} -avx -build'
+      - name: Building (release-x64 AVX2)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu x64 -cpp_version ${{ matrix.cpp_version }} -avx2 -build'
 
   vs2026:
     runs-on: windows-2025
@@ -65,3 +69,5 @@ jobs:
         run: python3 make.py -ci -clean -compiler vs2026 -config Release -cpu x64 -cpp_version ${{ matrix.cpp_version }} -nosimd -build
       - name: Building (release-x64 AVX)
         run: python3 make.py -ci -clean -compiler vs2026 -config Release -cpu x64 -cpp_version ${{ matrix.cpp_version }} -avx -build
+      - name: Building (release-x64 AVX2)
+        run: python3 make.py -ci -clean -compiler vs2026 -config Release -cpu x64 -cpp_version ${{ matrix.cpp_version }} -avx2 -build
