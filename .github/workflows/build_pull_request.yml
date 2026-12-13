@@ -171,9 +171,7 @@ jobs:
     strategy:
       matrix:
         compiler: [vs2022, vs2022-clang]
-        build_config: [debug, release]
         cpu: [x86, x64, arm64, arm64ec]
-        simd: [-simd, -nosimd, -avx]
         exclude:
           # Don't run arm64 with clang
           - compiler: vs2022-clang
@@ -181,30 +179,34 @@ jobs:
           # Don't run arm64ec with clang
           - compiler: vs2022-clang
             cpu: arm64ec
-          # Don't run AVX with arm64
-          - cpu: arm64
-            simd: -avx
-          # Don't run AVX with arm64ec
-          - cpu: arm64ec
-            simd: -avx
     steps:
       - name: Git checkout
         uses: actions/checkout@v7
         with:
           submodules: 'recursive'
-      - name: Building (${{ matrix.build_config }}-${{ matrix.cpu }} ${{ matrix.simd }})
-        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config ${{ matrix.build_config }} -cpu ${{ matrix.cpu }} -build ${{ matrix.simd }}
-      - name: Running unit tests (${{ matrix.build_config }}-${{ matrix.cpu }} ${{ matrix.simd }})
-        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config ${{ matrix.build_config }} -cpu ${{ matrix.cpu }} -unit_test ${{ matrix.simd }}
+      - name: Building and running unit tests (debug-${{ matrix.cpu }})
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -build -unit_test
+      - name: Building and running unit tests (debug-${{ matrix.cpu }} nosimd)
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -nosimd -build -unit_test
+      - name: Building and running unit tests (debug-${{ matrix.cpu }} AVX)
+        # Don't run AVX with arm64 and arm64ec
+        if: ${{ !startsWith(matrix.cpu, 'arm64') }}
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }})
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }} nosimd)
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -nosimd -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }} AVX)
+        # Don't run AVX with arm64 and arm64ec
+        if: ${{ !startsWith(matrix.cpu, 'arm64') }}
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -avx -build -unit_test
 
   vs2026:
     runs-on: windows-2025
     strategy:
       matrix:
         compiler: [vs2026, vs2026-clang]
-        build_config: [debug, release]
         cpu: [x86, x64, arm64, arm64ec]
-        simd: [-simd, -nosimd, -avx]
         exclude:
           # Don't run arm64 with clang
           - compiler: vs2026-clang
@@ -212,21 +214,27 @@ jobs:
           # Don't run arm64ec with clang
           - compiler: vs2026-clang
             cpu: arm64ec
-          # Don't run AVX with arm64
-          - cpu: arm64
-            simd: -avx
-          # Don't run AVX with arm64ec
-          - cpu: arm64ec
-            simd: -avx
     steps:
       - name: Git checkout
         uses: actions/checkout@v7
         with:
           submodules: 'recursive'
-      - name: Building (${{ matrix.build_config }}-${{ matrix.cpu }} ${{ matrix.simd }})
-        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config ${{ matrix.build_config }} -cpu ${{ matrix.cpu }} -build ${{ matrix.simd }}
-      - name: Running unit tests (${{ matrix.build_config }}-${{ matrix.cpu }} ${{ matrix.simd }})
-        run: python3 make.py -ci -compiler ${{ matrix.compiler }} -config ${{ matrix.build_config }} -cpu ${{ matrix.cpu }} -unit_test ${{ matrix.simd }}
+      - name: Building and running unit tests (debug-${{ matrix.cpu }})
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -build -unit_test
+      - name: Building and running unit tests (debug-${{ matrix.cpu }} nosimd)
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -nosimd -build -unit_test
+      - name: Building and running unit tests (debug-${{ matrix.cpu }} AVX)
+        # Don't run AVX with arm64 and arm64ec
+        if: ${{ !startsWith(matrix.cpu, 'arm64') }}
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }})
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }} nosimd)
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -nosimd -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }} AVX)
+        # Don't run AVX with arm64 and arm64ec
+        if: ${{ !startsWith(matrix.cpu, 'arm64') }}
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -avx -build -unit_test
 
   mingw:
     runs-on: windows-2025
@@ -234,8 +242,6 @@ jobs:
       matrix:
         # ucrt64 uses GCC, clang64 uses Clang, mingw32 uses GCC for x86
         msystem: [ucrt64, clang64, mingw32]
-        build_config: [debug, release]
-        simd: [-simd, -nosimd, -avx]
         include:
           - msystem: ucrt64
             cpu: x64
@@ -261,7 +267,15 @@ jobs:
             cmake:p
             ninja:p
             python:p
-      - name: Building (${{ matrix.build_config }}-${{ matrix.cpu }} ${{ matrix.simd }})
-        run: python make.py -ci -compiler mingw -config ${{ matrix.build_config }} -cpu ${{ matrix.cpu }} -build ${{ matrix.simd }}
-      - name: Running unit tests (${{ matrix.build_config }}-${{ matrix.cpu }} ${{ matrix.simd }})
-        run: python make.py -ci -compiler mingw -config ${{ matrix.build_config }} -cpu ${{ matrix.cpu }} -unit_test ${{ matrix.simd }}
+      - name: Building and running unit tests (debug-${{ matrix.cpu }})
+        run: python make.py -ci -clean -compiler mingw -config Debug -cpu ${{ matrix.cpu }} -build -unit_test
+      - name: Building and running unit tests (debug-${{ matrix.cpu }} nosimd)
+        run: python make.py -ci -clean -compiler mingw -config Debug -cpu ${{ matrix.cpu }} -nosimd -build -unit_test
+      - name: Building and running unit tests (debug-${{ matrix.cpu }} AVX)
+        run: python make.py -ci -clean -compiler mingw -config Debug -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }})
+        run: python make.py -ci -clean -compiler mingw -config Release -cpu ${{ matrix.cpu }} -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }} nosimd)
+        run: python make.py -ci -clean -compiler mingw -config Release -cpu ${{ matrix.cpu }} -nosimd -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }} AVX)
+        run: python make.py -ci -clean -compiler mingw -config Release -cpu ${{ matrix.cpu }} -avx -build -unit_test
