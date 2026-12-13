@@ -1947,6 +1947,8 @@ namespace rtm
 	{
 #if defined(RTM_NEON64_INTRINSICS)
 		return vector4d{ vfmaq_f64(v2.xy, v0.xy, v1.xy), vfmaq_f64(v2.zw, v0.zw, v1.zw) };
+#elif defined(RTM_FMA_INTRINSICS)
+		return vector4d{ _mm_fmadd_pd(v0.xy, v1.xy, v2.xy), _mm_fmadd_pd(v0.zw, v1.zw, v2.zw) };
 #else
 		return vector_add(vector_mul(v0, v1), v2);
 #endif
@@ -1958,6 +1960,9 @@ namespace rtm
 #if defined(RTM_NEON64_INTRINSICS)
 		const float64x2_t s1_xx = vdupq_n_f64(s1);
 		return vector4d{ vfmaq_f64(v2.xy, v0.xy, s1_xx), vfmaq_f64(v2.zw, v0.zw, s1_xx) };
+#elif defined(RTM_FMA_INTRINSICS)
+		const __m128d s1_xx = _mm_set1_pd(s1);
+		return vector4d{ _mm_fmadd_pd(v0.xy, s1_xx, v2.xy), _mm_fmadd_pd(v0.zw, s1_xx, v2.zw) };
 #else
 		return vector_add(vector_mul(v0, s1), v2);
 #endif
@@ -1967,7 +1972,12 @@ namespace rtm
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * s1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_mul_add(vector4d_arg0 v0, scalard_arg2 s1, vector4d_arg2 v2) RTM_NO_EXCEPT
 	{
+#if defined(RTM_FMA_INTRINSICS)
+		const __m128d s1_xx = _mm_shuffle_pd(s1.value, s1.value, _MM_SHUFFLE2(0, 0));
+		return vector4d{ _mm_fmadd_pd(v0.xy, s1_xx, v2.xy), _mm_fmadd_pd(v0.zw, s1_xx, v2.zw) };
+#else
 		return vector_add(vector_mul(v0, s1), v2);
+#endif
 	}
 #endif
 
@@ -1977,6 +1987,8 @@ namespace rtm
 	{
 #if defined(RTM_NEON64_INTRINSICS)
 		return vector4d{ vfmsq_f64(v2.xy, v0.xy, v1.xy), vfmsq_f64(v2.zw, v0.zw, v1.zw) };
+#elif defined(RTM_FMA_INTRINSICS)
+		return vector4d{ _mm_fnmadd_pd(v0.xy, v1.xy, v2.xy), _mm_fnmadd_pd(v0.zw, v1.zw, v2.zw) };
 #else
 		return vector_sub(v2, vector_mul(v0, v1));
 #endif
@@ -1989,6 +2001,9 @@ namespace rtm
 #if defined(RTM_NEON64_INTRINSICS)
 		const float64x2_t s1_xx = vdupq_n_f64(s1);
 		return vector4d{ vfmsq_f64(v2.xy, v0.xy, s1_xx), vfmsq_f64(v2.zw, v0.zw, s1_xx) };
+#elif defined(RTM_FMA_INTRINSICS)
+		const __m128d s1_xx = _mm_set1_pd(s1);
+		return vector4d{ _mm_fnmadd_pd(v0.xy, s1_xx, v2.xy), _mm_fnmadd_pd(v0.zw, s1_xx, v2.zw) };
 #else
 		return vector_sub(v2, vector_mul(v0, s1));
 #endif
@@ -1999,7 +2014,12 @@ namespace rtm
 	/// This is mathematically equivalent to: v2 - (v0 * s1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_neg_mul_sub(vector4d_arg0 v0, scalard_arg2 s1, vector4d_arg2 v2) RTM_NO_EXCEPT
 	{
+#if defined(RTM_FMA_INTRINSICS)
+		const __m128d s1_xx = _mm_shuffle_pd(s1.value, s1.value, _MM_SHUFFLE2(0, 0));
+		return vector4d{ _mm_fnmadd_pd(v0.xy, s1_xx, v2.xy), _mm_fnmadd_pd(v0.zw, s1_xx, v2.zw) };
+#else
 		return vector_sub(v2, vector_mul(v0, s1));
+#endif
 	}
 #endif
 

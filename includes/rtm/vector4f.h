@@ -2146,7 +2146,11 @@ namespace rtm
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * s1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4f RTM_SIMD_CALL vector_mul_add(vector4f_arg0 v0, scalarf_arg1 s1, vector4f_arg2 v2) RTM_NO_EXCEPT
 	{
+#if defined(RTM_FMA_INTRINSICS)
+		return _mm_fmadd_ps(v0, vector_set(s1), v2);
+#else
 		return vector_add(vector_mul(v0, s1), v2);
+#endif
 	}
 #endif
 
@@ -2169,7 +2173,11 @@ namespace rtm
 	/// This is mathematically equivalent to: v2 - (v0 * s1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4f RTM_SIMD_CALL vector_neg_mul_sub(vector4f_arg0 v0, scalarf_arg1 s1, vector4f_arg2 v2) RTM_NO_EXCEPT
 	{
+#if defined(RTM_FMA_INTRINSICS)
+		return _mm_fnmadd_ps(v0, vector_set(s1), v2);
+#else
 		return vector_sub(v2, vector_mul(v0, s1));
+#endif
 	}
 #endif
 
@@ -4425,11 +4433,11 @@ namespace rtm
 
 		// Calculate our value
 		const __m128 x2 = _mm_mul_ps(x, x);
-		__m128 result = _mm_add_ps(_mm_mul_ps(x2, _mm_set_ps1(-2.3828544692960918e-8F)), _mm_set_ps1(2.7521557770526783e-6F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(-1.9840782426250314e-4F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(8.3333303183525942e-3F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(-1.6666666601721269e-1F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(1.0F));
+		__m128 result = RTM_VECTOR4F_MULS_ADD(x2, -2.3828544692960918e-8F, _mm_set_ps1(2.7521557770526783e-6F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(-1.9840782426250314e-4F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(8.3333303183525942e-3F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(-1.6666666601721269e-1F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(1.0F));
 		result = _mm_mul_ps(result, x);
 		return result;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -4520,13 +4528,13 @@ namespace rtm
 		__m128 abs_value = _mm_andnot_ps(sign_bit, input);
 
 		// Calculate our value
-		__m128 result = _mm_add_ps(_mm_mul_ps(abs_value, _mm_set_ps1(-1.2690614339589956e-3F)), _mm_set_ps1(6.7072304676685235e-3F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(-1.7162031184398074e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(3.0961594977611639e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(-5.0207843052845647e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(8.8986946573346160e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(-2.1459960076929829e-1F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(1.5707963267948966F));
+		__m128 result = RTM_VECTOR4F_MULS_ADD(abs_value, -1.2690614339589956e-3F, _mm_set_ps1(6.7072304676685235e-3F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(-1.7162031184398074e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(3.0961594977611639e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(-5.0207843052845647e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(8.8986946573346160e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(-2.1459960076929829e-1F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(1.5707963267948966F));
 
 		// Scale our result
 		__m128 scale = _mm_sqrt_ps(_mm_sub_ps(_mm_set_ps1(1.0F), abs_value));
@@ -4614,11 +4622,11 @@ namespace rtm
 
 		// Calculate our value
 		const __m128 x2 = _mm_mul_ps(x, x);
-		__m128 result = _mm_add_ps(_mm_mul_ps(x2, _mm_set_ps1(-2.6051615464872668e-7F)), _mm_set_ps1(2.4760495088926859e-5F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(-1.3888377661039897e-3F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(4.1666638865338612e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(-4.9999999508695869e-1F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(1.0F));
+		__m128 result = RTM_VECTOR4F_MULS_ADD(x2, -2.6051615464872668e-7F, _mm_set_ps1(2.4760495088926859e-5F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(-1.3888377661039897e-3F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(4.1666638865338612e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(-4.9999999508695869e-1F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(1.0F));
 
 		// Remap into [-pi, pi]
 		return _mm_or_ps(result, _mm_andnot_ps(is_less_equal_than_half_pi, sign_mask));
@@ -4714,13 +4722,13 @@ namespace rtm
 		__m128 abs_value = _mm_andnot_ps(sign_bit, input);
 
 		// Calculate our value
-		__m128 result = _mm_add_ps(_mm_mul_ps(abs_value, _mm_set_ps1(-1.2690614339589956e-3F)), _mm_set_ps1(6.7072304676685235e-3F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(-1.7162031184398074e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(3.0961594977611639e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(-5.0207843052845647e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(8.8986946573346160e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(-2.1459960076929829e-1F));
-		result = _mm_add_ps(_mm_mul_ps(result, abs_value), _mm_set_ps1(1.5707963267948966F));
+		__m128 result = RTM_VECTOR4F_MULS_ADD(abs_value, -1.2690614339589956e-3F, _mm_set_ps1(6.7072304676685235e-3F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(-1.7162031184398074e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(3.0961594977611639e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(-5.0207843052845647e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(8.8986946573346160e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(-2.1459960076929829e-1F));
+		result = RTM_VECTOR4F_MULV_ADD(result, abs_value, _mm_set_ps1(1.5707963267948966F));
 
 		// Scale our result
 		__m128 scale = _mm_sqrt_ps(_mm_sub_ps(_mm_set_ps1(1.0F), abs_value));
@@ -4814,21 +4822,21 @@ namespace rtm
 		const __m128 x2 = _mm_mul_ps(x, x);
 
 		// Calculate our cosine value
-		__m128 cosine_result = _mm_add_ps(_mm_mul_ps(x2, _mm_set_ps1(-2.6051615464872668e-7F)), _mm_set_ps1(2.4760495088926859e-5F));
-		cosine_result = _mm_add_ps(_mm_mul_ps(cosine_result, x2), _mm_set_ps1(-1.3888377661039897e-3F));
-		cosine_result = _mm_add_ps(_mm_mul_ps(cosine_result, x2), _mm_set_ps1(4.1666638865338612e-2F));
-		cosine_result = _mm_add_ps(_mm_mul_ps(cosine_result, x2), _mm_set_ps1(-4.9999999508695869e-1F));
-		cosine_result = _mm_add_ps(_mm_mul_ps(cosine_result, x2), _mm_set_ps1(1.0F));
+		__m128 cosine_result = RTM_VECTOR4F_MULS_ADD(x2, -2.6051615464872668e-7F, _mm_set_ps1(2.4760495088926859e-5F));
+		cosine_result = RTM_VECTOR4F_MULV_ADD(cosine_result, x2, _mm_set_ps1(-1.3888377661039897e-3F));
+		cosine_result = RTM_VECTOR4F_MULV_ADD(cosine_result, x2, _mm_set_ps1(4.1666638865338612e-2F));
+		cosine_result = RTM_VECTOR4F_MULV_ADD(cosine_result, x2, _mm_set_ps1(-4.9999999508695869e-1F));
+		cosine_result = RTM_VECTOR4F_MULV_ADD(cosine_result, x2, _mm_set_ps1(1.0F));
 
 		// Remap into [-pi, pi]
 		out_cosine = _mm_or_ps(cosine_result, _mm_andnot_ps(is_less_equal_than_half_pi, sign_mask));
 
 		// Calculate our sine value
-		__m128 sine_result = _mm_add_ps(_mm_mul_ps(x2, _mm_set_ps1(-2.3828544692960918e-8F)), _mm_set_ps1(2.7521557770526783e-6F));
-		sine_result = _mm_add_ps(_mm_mul_ps(sine_result, x2), _mm_set_ps1(-1.9840782426250314e-4F));
-		sine_result = _mm_add_ps(_mm_mul_ps(sine_result, x2), _mm_set_ps1(8.3333303183525942e-3F));
-		sine_result = _mm_add_ps(_mm_mul_ps(sine_result, x2), _mm_set_ps1(-1.6666666601721269e-1F));
-		sine_result = _mm_add_ps(_mm_mul_ps(sine_result, x2), _mm_set_ps1(1.0F));
+		__m128 sine_result = RTM_VECTOR4F_MULS_ADD(x2, -2.3828544692960918e-8F, _mm_set_ps1(2.7521557770526783e-6F));
+		sine_result = RTM_VECTOR4F_MULV_ADD(sine_result, x2, _mm_set_ps1(-1.9840782426250314e-4F));
+		sine_result = RTM_VECTOR4F_MULV_ADD(sine_result, x2, _mm_set_ps1(8.3333303183525942e-3F));
+		sine_result = RTM_VECTOR4F_MULV_ADD(sine_result, x2, _mm_set_ps1(-1.6666666601721269e-1F));
+		sine_result = RTM_VECTOR4F_MULV_ADD(sine_result, x2, _mm_set_ps1(1.0F));
 		out_sine = _mm_mul_ps(sine_result, x);
 #elif defined(RTM_WASM128_INTRINSICS)
 		// Use a degree 10 minimax approximation polynomial
@@ -4957,12 +4965,12 @@ namespace rtm
 
 		__m128 x2 = _mm_mul_ps(x, x);
 
-		__m128 result = _mm_add_ps(_mm_mul_ps(x2, _mm_set_ps1(7.2128853633444123e-3F)), _mm_set_ps1(-3.5059680836411644e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(8.1675882859940430e-2F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(-1.3374657325451267e-1F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(1.9856563505717162e-1F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(-3.3324998579202170e-1F));
-		result = _mm_add_ps(_mm_mul_ps(result, x2), _mm_set_ps1(1.0F));
+		__m128 result = RTM_VECTOR4F_MULS_ADD(x2, 7.2128853633444123e-3F, _mm_set_ps1(-3.5059680836411644e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(8.1675882859940430e-2F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(-1.3374657325451267e-1F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(1.9856563505717162e-1F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(-3.3324998579202170e-1F));
+		result = RTM_VECTOR4F_MULV_ADD(result, x2, _mm_set_ps1(1.0F));
 		result = _mm_mul_ps(result, x);
 
 		__m128 remapped = _mm_sub_ps(_mm_set_ps1(constants::half_pi()), result);

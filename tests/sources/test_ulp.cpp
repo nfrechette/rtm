@@ -369,6 +369,9 @@ namespace
 #if defined(RTM_NEON_INTRINSICS)
 			// The NEON code path uses FMA and the scalar code path does not
 			return get_rounding_path_difference(function);
+#elif defined(RTM_FMA_INTRINSICS)
+			// The x64 FMA code path uses FMA and the scalar code path does not
+			return (std::max)(get_simd_path_difference(function), get_rounding_path_difference(function));
 #elif defined(RTM_COMPILER_GCC) && defined(__FP_FAST_FMAF)
 			// GCC uses -ffp-contract=fast by default and the headers do not disable contraction with GCC.
 			// GCC merges a multiply and an add into one FMA instruction, thus the code paths can round different operations.
@@ -558,6 +561,9 @@ namespace
 #if defined(RTM_NEON_INTRINSICS)
 			// The NEON code path uses FMA and the scalar code path does not
 			return get_rounding_path_difference(function);
+#elif defined(RTM_FMA_INTRINSICS)
+			// The x64 FMA code path uses FMA and the scalar code path does not
+			return (std::max)(get_simd_path_difference(function), get_rounding_path_difference(function));
 #elif defined(RTM_COMPILER_GCC) && defined(__FP_FAST_FMA)
 			// GCC uses -ffp-contract=fast by default and the headers do not disable contraction with GCC.
 			// GCC merges a multiply and an add into one FMA instruction, thus the code paths can round different operations.
@@ -2226,8 +2232,8 @@ namespace
 	template<typename FloatType>
 	bool rounds_other_operations()
 	{
-#if defined(RTM_NEON_INTRINSICS)
-		return true;	// NEON uses FMA
+#if defined(RTM_NEON_INTRINSICS) || defined(RTM_FMA_INTRINSICS)
+		return true;	// NEON and x64 FMA use FMA
 #elif defined(RTM_COMPILER_GCC) && (defined(__FP_FAST_FMAF) || defined(__FP_FAST_FMA))
 		return true;	// GCC merges a multiply and an add into one FMA instruction (see get_max_simd_path_difference)
 #else

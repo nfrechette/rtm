@@ -358,7 +358,11 @@ namespace rtm
 	/// Returns the multiplication/addition of the three inputs: s2 + (s0 * s1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalarf RTM_SIMD_CALL scalar_mul_add(scalarf_arg0 s0, scalarf_arg1 s1, scalarf_arg2 s2) RTM_NO_EXCEPT
 	{
+#if defined(RTM_FMA_INTRINSICS)
+		return scalarf{ _mm_fmadd_ss(s0.value, s1.value, s2.value) };
+#else
 		return scalarf{ _mm_add_ss(_mm_mul_ss(s0.value, s1.value), s2.value) };
+#endif
 	}
 #endif
 
@@ -367,6 +371,8 @@ namespace rtm
 	{
 #if defined(RTM_NEON_INTRINSICS)
 		return std::fma(s0, s1, s2);
+#elif defined(RTM_FMA_INTRINSICS)
+		return _mm_cvtss_f32(_mm_fmadd_ss(_mm_set_ss(s0), _mm_set_ss(s1), _mm_set_ss(s2)));
 #else
 		return (s0 * s1) + s2;
 #endif
@@ -377,15 +383,25 @@ namespace rtm
 	/// This is mathematically equivalent to: s2 - (s0 * s1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalarf RTM_SIMD_CALL scalar_neg_mul_sub(scalarf_arg0 s0, scalarf_arg1 s1, scalarf_arg2 s2) RTM_NO_EXCEPT
 	{
+#if defined(RTM_FMA_INTRINSICS)
+		return scalarf{ _mm_fnmadd_ss(s0.value, s1.value, s2.value) };
+#else
 		return scalarf{ _mm_sub_ss(s2.value, _mm_mul_ss(s0.value, s1.value)) };
+#endif
 	}
 #endif
 
 	/// Returns the negative multiplication/subtraction of the three inputs: -((s0 * s1) - s2)
 	/// This is mathematically equivalent to: s2 - (s0 * s1)
-	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE constexpr float scalar_neg_mul_sub(float s0, float s1, float s2) RTM_NO_EXCEPT
+	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE float scalar_neg_mul_sub(float s0, float s1, float s2) RTM_NO_EXCEPT
 	{
+#if defined(RTM_NEON_INTRINSICS)
+		return std::fma(-s0, s1, s2);
+#elif defined(RTM_FMA_INTRINSICS)
+		return _mm_cvtss_f32(_mm_fnmadd_ss(_mm_set_ss(s0), _mm_set_ss(s1), _mm_set_ss(s2)));
+#else
 		return s2 - (s0 * s1);
+#endif
 	}
 
 #if defined(RTM_SSE2_INTRINSICS)
