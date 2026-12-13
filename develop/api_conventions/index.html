@@ -2404,7 +2404,7 @@
 <li>With Clang, the headers disable contraction on x86, x64, AArch64 (Clang 16 and later, Apple Clang 15 and later), and RISC-V (Clang 18 and later). With <code>-ffp-contract=fast</code>, LLVM Clang ignores the pragma after it inlines a function. Use <code>-ffp-contract=on</code>, <code>-ffp-contract=off</code>, or <code>-ffp-contract=fast-honor-pragmas</code>.</li>
 <li>With GCC, the headers do not disable contraction. GCC uses <code>-ffp-contract=fast</code> by default in C++, and it merges the operations of a function after it inlines the function in the code of the caller. A pragma in the headers does not stop this. Also, GCC does not inline a function when its optimization options are not the same as those of the caller: such a pragma makes the code slower. Compile with <code>-ffp-contract=off</code> to get the same results on all the targets.</li>
 </ul>
-<p>The NEON code path uses FMA instructions on purpose. Thus its results can differ in the last bits from the other code paths.</p>
+<p>The NEON and x64 FMA code paths use FMA instructions on purpose. Thus their results can differ in the last bits from the other code paths.</p>
 
 
 
