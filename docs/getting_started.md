@@ -43,6 +43,19 @@ For *Windows on ARM64EC*, the steps are identical to *Windows ARM64*. ARM64EC ne
 
 On an x64 host, `make.py` cross-compiles. It does not register the unit tests with CTest, thus `-unit_test` does not run them. To run the unit tests, use an ARM64 host.
 
+### Windows MinGW-w64
+
+To build with *MinGW-w64*, use `-compiler mingw`. The GCC or Clang in your `PATH` compiles the code, and `make.py` uses the *Ninja* generator. The supported architectures are `x86` and `x64`.
+
+CI uses *MSYS2*. Open the shell of an *MSYS2* environment and install the packages. For example, in the *UCRT64* environment:
+
+```bash
+pacman -S --needed mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-python
+python make.py -compiler mingw -build -unit_test
+```
+
+The *UCRT64* environment uses GCC, and the *CLANG64* environment uses Clang. For `x86`, use the *MINGW32* environment and `-cpu x86`. Use the Python package of the environment (for example `mingw-w64-ucrt-x86_64-python`), not the Python package of *MSYS*.
+
 ### Android
 
 For *Android*, the steps are identical to *Windows, Linux, and OS X* but you also need to install *Android NDK 21* (or higher). Use `-compiler android`. The default architecture is `arm64`. Use `-cpu armv7` for 32-bit ARM. Make sure that the `adb` executable is in your `PATH`. The `-tests_matching` switch is not supported on Android.

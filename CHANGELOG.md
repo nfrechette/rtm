@@ -36,6 +36,8 @@
 *  Add `vqv_inverse_mul(lhs, rhs)`: it computes inverse(lhs) * rhs. When the scales are positive, `vqv_mul(lhs, vqv_inverse_mul(lhs, rhs))` is equal to rhs. The result does not change when the origin of the world moves
 *  The three functions compute the inverse when they need it and do not store it. An overload of each function takes a fallback scale and a threshold
 *  Add Linux ARMv7 cross compilation to `make.py` with GCC and Clang, `qemu-arm` runs the unit tests
+*  Add MinGW-w64 to `make.py` with `-compiler mingw`: the GCC or Clang of the MinGW environment in the `PATH` compiles the code, with the Ninja generator. CI builds and tests MinGW-w64 GCC (x86, x64) and Clang (x64) in MSYS2
+*  CI builds the unit tests for Android (ARMv7, ARM64) with the NDK for each pull request. CI does not run them: the runner has no Android device
 *  Add `vector_pack_half(input, output)` and `vector_unpack_half(input)` in rtm/packing/vector4f.h: they convert between a `vector4f` and four half-precision (IEEE 754 binary16) values. The pack rounds to the nearest value, ties to even. They use F16C on x64 and x86 when it is enabled, the NEON conversions on ARM64, and integer SIMD code on SSE2 and WASM
 *  With `-avx2`, `make.py` also enables F16C (`-mf16c`) on GCC and Clang
 *  Add unit tests that measure the error of `scalar_exp`, `scalar_log`, `vector_exp`, and `vector_log` in ulp: 1 ulp for float32 and 2 ulp for float64. The tests compile the scalar code path in the same executable and compare each result of the SIMD code path with it. The tests also check that `quat_normalize_deterministic` gives the same result on all the code paths
@@ -50,6 +52,8 @@
 *  Fix float32 `vector_acos(-0.0)` with SSE2 and WASM: the result was -pi/2 and is now pi/2
 *  Fix `quat_ensure_positive_w` without SIMD when [w] is -0.0: the function now tests the sign bit of [w] as the SSE2, WASM, and NEON code paths do. The previous code returned the input, and the SIMD code paths returned the negated input
 *  Disable floating point contraction in the headers with Clang. `float_control(precise, on)` does not disable it: Clang merged a multiply and an add into one FMA instruction in the scalar code, for example on ARM64 and with `-mfma`. Thus the scalar code path gave different results on different targets. Clang ignores `float_control` on some targets (for example ARMv7 and WASM), thus the headers disable contraction only on x86, x64, AArch64 (Clang 16+, Apple Clang 15+), and RISC-V (Clang 18+). With `-ffp-contract=fast`, LLVM Clang ignores the pragma: use `-ffp-contract=fast-honor-pragmas`
+*  Fix `make.py -compiler android` on Linux: `make.py` stopped with "Unknown compiler: android" before it used the toolchain file of the NDK. Android builds on OS X were not affected
+*  Fix the unit tests on macOS with the Xcode generator (`make.py -compiler osx`) on ARM64: CTest found no tests and passed. Xcode signs the executable after the post-build commands, and the OS stopped the executable when the Catch2 test discovery ran it. Thus macOS CI did not run the unit tests. Xcode does not sign the unit test executable now: the linker signs it ad hoc
 *  Fix `scalar_exp` and `vector_exp` without SIMD on 32-bit x86 with x87 (for example GCC with `-m32`). The x87 registers keep more precision than float32 and float64, thus the result had an error of up to a factor of sqrt(2)
 
 ## 2.4.0

@@ -15,6 +15,7 @@ set(USE_FAST_MATH false CACHE BOOL "Compile the include validation with fast mat
 set(CPU_INSTRUCTION_SET false CACHE STRING "CPU instruction set")
 set(BUILD_BENCHMARK_EXE false CACHE BOOL "Enable the benchmark projects")
 set(IS_CROSS_COMPILING false CACHE BOOL "Whether or not we are cross-compiling")
+set(SHOW_COMPILED_FILE_NAMES false CACHE BOOL "Print the name of each compiled file with clang-cl, as MSVC does")
 
 if(CMAKE_CONFIGURATION_TYPES)
 	set(CMAKE_CONFIGURATION_TYPES Debug Release)
