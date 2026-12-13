@@ -439,6 +439,10 @@ def do_generate_solution(build_dir, cmake_script_dir, args):
 	if args.analyze:
 		extra_switches.append('-DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=true')
 
+	if args.ci:
+		# clang-cl does not print the name of each compiled file as MSVC does, ask it to in the CI logs
+		extra_switches.append('-DSHOW_COMPILED_FILE_NAMES:BOOL=true')
+
 	if platform.system() == 'Windows':
 		if is_single_config_windows_build(compiler):
 			# MinGW, MSYS2, or Cygwin
@@ -820,6 +824,11 @@ def do_analyze(build_dir, args):
 		sys.exit(1)
 
 if __name__ == "__main__":
+	# When the output goes to a pipe (for example on CI), Python keeps its output in a buffer.
+	# Write each line immediately: our messages then come before the output of the commands that we run.
+	if hasattr(sys.stdout, 'reconfigure'):
+		sys.stdout.reconfigure(line_buffering=True)
+
 	args = parse_argv()
 
 	build_dir = os.path.join(os.getcwd(), 'build')
