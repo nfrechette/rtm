@@ -98,6 +98,10 @@
 	#include <windows.h>
 #endif
 
+// catch.hpp uses std::nothrow but does not include <new>
+// libc++ 23 (for example MSYS2 clang64) does not include <new> through the other standard headers
+#include <new>
+
 #include <catch2/catch.hpp>
 
 #if defined(_MSC_VER) && !defined(__clang__)
