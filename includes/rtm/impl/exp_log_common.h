@@ -40,7 +40,7 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 // The scalar and the vector functions use the same algorithm with the same order of operations.
 // Thus for the same input, scalar_exp(x) and each lane of vector_exp(x) give the same result.
 // The results do not depend on the C runtime library. The results can differ in the last bit
-// between ARM and the other code paths because the code uses FMA on ARM, as the rest of RTM does.
+// between the FMA code paths (ARM and x64 FMA) and the other code paths because the code uses FMA there, as the rest of RTM does.
 //
 // We use the polynomial and rational approximations of the Cephes Math Library (Stephen L. Moshier).
 //
@@ -394,12 +394,12 @@ namespace rtm
 			r = _mm_sub_ps(r, _mm_mul_ps(n, _mm_set_ps1(k_f32_ln2_lo)));
 
 			const __m128 r2 = _mm_mul_ps(r, r);
-			__m128 result = _mm_add_ps(_mm_mul_ps(r, _mm_set_ps1(k_exp_f32_c0)), _mm_set_ps1(k_exp_f32_c1));
-			result = _mm_add_ps(_mm_mul_ps(result, r), _mm_set_ps1(k_exp_f32_c2));
-			result = _mm_add_ps(_mm_mul_ps(result, r), _mm_set_ps1(k_exp_f32_c3));
-			result = _mm_add_ps(_mm_mul_ps(result, r), _mm_set_ps1(k_exp_f32_c4));
-			result = _mm_add_ps(_mm_mul_ps(result, r), _mm_set_ps1(k_exp_f32_c5));
-			result = _mm_add_ps(_mm_add_ps(_mm_mul_ps(result, r2), r), _mm_set_ps1(1.0F));
+			__m128 result = RTM_VECTOR4F_MULS_ADD(r, k_exp_f32_c0, _mm_set_ps1(k_exp_f32_c1));
+			result = RTM_VECTOR4F_MULV_ADD(result, r, _mm_set_ps1(k_exp_f32_c2));
+			result = RTM_VECTOR4F_MULV_ADD(result, r, _mm_set_ps1(k_exp_f32_c3));
+			result = RTM_VECTOR4F_MULV_ADD(result, r, _mm_set_ps1(k_exp_f32_c4));
+			result = RTM_VECTOR4F_MULV_ADD(result, r, _mm_set_ps1(k_exp_f32_c5));
+			result = _mm_add_ps(RTM_VECTOR4F_MULV_ADD(result, r2, r), _mm_set_ps1(1.0F));
 
 			const __m128i n0 = _mm_srai_epi32(n_i, 1);
 			const __m128i n1 = _mm_sub_epi32(n_i, n0);
@@ -431,20 +431,20 @@ namespace rtm
 			const __m128 m = _mm_add_ps(_mm_sub_ps(mantissa, _mm_set_ps1(1.0F)), _mm_and_ps(is_mantissa_small, mantissa));
 
 			const __m128 m2 = _mm_mul_ps(m, m);
-			__m128 result = _mm_add_ps(_mm_mul_ps(m, _mm_set_ps1(k_log_f32_c0)), _mm_set_ps1(k_log_f32_c1));
-			result = _mm_add_ps(_mm_mul_ps(result, m), _mm_set_ps1(k_log_f32_c2));
-			result = _mm_add_ps(_mm_mul_ps(result, m), _mm_set_ps1(k_log_f32_c3));
-			result = _mm_add_ps(_mm_mul_ps(result, m), _mm_set_ps1(k_log_f32_c4));
-			result = _mm_add_ps(_mm_mul_ps(result, m), _mm_set_ps1(k_log_f32_c5));
-			result = _mm_add_ps(_mm_mul_ps(result, m), _mm_set_ps1(k_log_f32_c6));
-			result = _mm_add_ps(_mm_mul_ps(result, m), _mm_set_ps1(k_log_f32_c7));
-			result = _mm_add_ps(_mm_mul_ps(result, m), _mm_set_ps1(k_log_f32_c8));
+			__m128 result = RTM_VECTOR4F_MULS_ADD(m, k_log_f32_c0, _mm_set_ps1(k_log_f32_c1));
+			result = RTM_VECTOR4F_MULV_ADD(result, m, _mm_set_ps1(k_log_f32_c2));
+			result = RTM_VECTOR4F_MULV_ADD(result, m, _mm_set_ps1(k_log_f32_c3));
+			result = RTM_VECTOR4F_MULV_ADD(result, m, _mm_set_ps1(k_log_f32_c4));
+			result = RTM_VECTOR4F_MULV_ADD(result, m, _mm_set_ps1(k_log_f32_c5));
+			result = RTM_VECTOR4F_MULV_ADD(result, m, _mm_set_ps1(k_log_f32_c6));
+			result = RTM_VECTOR4F_MULV_ADD(result, m, _mm_set_ps1(k_log_f32_c7));
+			result = RTM_VECTOR4F_MULV_ADD(result, m, _mm_set_ps1(k_log_f32_c8));
 			result = _mm_mul_ps(_mm_mul_ps(result, m), m2);
 
-			result = _mm_add_ps(result, _mm_mul_ps(exponent, _mm_set_ps1(k_f32_ln2_lo)));
-			result = _mm_sub_ps(result, _mm_mul_ps(m2, _mm_set_ps1(0.5F)));
+			result = RTM_VECTOR4F_MULS_ADD(exponent, k_f32_ln2_lo, result);
+			result = RTM_VECTOR4F_MULS_ADD(m2, -0.5F, result);
 			result = _mm_add_ps(result, m);
-			result = _mm_add_ps(result, _mm_mul_ps(exponent, _mm_set_ps1(k_f32_ln2_hi)));
+			result = RTM_VECTOR4F_MULS_ADD(exponent, k_f32_ln2_hi, result);
 
 			// Special values: log(+inf) = +inf, log(0) = -inf, log(negative) = NaN, log(NaN) = NaN
 			const __m128 infinity = _mm_set_ps1(std::numeric_limits<float>::infinity());
@@ -469,15 +469,15 @@ namespace rtm
 			r = _mm_sub_pd(r, _mm_mul_pd(n, _mm_set1_pd(k_exp_f64_ln2_lo)));
 
 			const __m128d r2 = _mm_mul_pd(r, r);
-			__m128d p = _mm_add_pd(_mm_mul_pd(r2, _mm_set1_pd(k_exp_f64_p0)), _mm_set1_pd(k_exp_f64_p1));
-			p = _mm_add_pd(_mm_mul_pd(p, r2), _mm_set1_pd(k_exp_f64_p2));
+			__m128d p = RTM_VECTOR2D_MULV_ADD(r2, _mm_set1_pd(k_exp_f64_p0), _mm_set1_pd(k_exp_f64_p1));
+			p = RTM_VECTOR2D_MULV_ADD(p, r2, _mm_set1_pd(k_exp_f64_p2));
 			p = _mm_mul_pd(p, r);
-			__m128d q = _mm_add_pd(_mm_mul_pd(r2, _mm_set1_pd(k_exp_f64_q0)), _mm_set1_pd(k_exp_f64_q1));
-			q = _mm_add_pd(_mm_mul_pd(q, r2), _mm_set1_pd(k_exp_f64_q2));
-			q = _mm_add_pd(_mm_mul_pd(q, r2), _mm_set1_pd(k_exp_f64_q3));
+			__m128d q = RTM_VECTOR2D_MULV_ADD(r2, _mm_set1_pd(k_exp_f64_q0), _mm_set1_pd(k_exp_f64_q1));
+			q = RTM_VECTOR2D_MULV_ADD(q, r2, _mm_set1_pd(k_exp_f64_q2));
+			q = RTM_VECTOR2D_MULV_ADD(q, r2, _mm_set1_pd(k_exp_f64_q3));
 			q = _mm_sub_pd(q, p);
 			__m128d result = _mm_div_pd(p, q);
-			result = _mm_add_pd(_mm_mul_pd(result, _mm_set1_pd(2.0)), _mm_set1_pd(1.0));
+			result = RTM_VECTOR2D_MULV_ADD(result, _mm_set1_pd(2.0), _mm_set1_pd(1.0));
 
 			// SSE2 has no 64-bit arithmetic shift. n is in the range of an int32: the 32-bit shift of the low
 			// half gives n0, and the high half contains the sign bits for the 64-bit value.
@@ -515,24 +515,24 @@ namespace rtm
 			const __m128d is_mantissa_small = _mm_cmplt_pd(mantissa, _mm_set1_pd(k_log_f64_sqrt_half));
 			exponent = _mm_sub_pd(exponent, _mm_and_pd(is_mantissa_small, _mm_set1_pd(1.0)));
 			const __m128d z_small = _mm_sub_pd(mantissa, half);
-			const __m128d y_small = _mm_add_pd(_mm_mul_pd(z_small, half), half);
+			const __m128d y_small = RTM_VECTOR2D_MULV_ADD(z_small, half, half);
 			const __m128d z_large = _mm_sub_pd(_mm_sub_pd(mantissa, half), half);
-			const __m128d y_large = _mm_add_pd(_mm_mul_pd(mantissa, half), half);
+			const __m128d y_large = RTM_VECTOR2D_MULV_ADD(mantissa, half, half);
 			const __m128d z = RTM_VECTOR2D_SELECT(is_mantissa_small, z_small, z_large);
 			const __m128d y = RTM_VECTOR2D_SELECT(is_mantissa_small, y_small, y_large);
 
 			const __m128d s = _mm_div_pd(z, y);
 			const __m128d s2 = _mm_mul_pd(s, s);
-			__m128d r = _mm_add_pd(_mm_mul_pd(s2, _mm_set1_pd(k_log_f64_r0)), _mm_set1_pd(k_log_f64_r1));
-			r = _mm_add_pd(_mm_mul_pd(r, s2), _mm_set1_pd(k_log_f64_r2));
+			__m128d r = RTM_VECTOR2D_MULV_ADD(s2, _mm_set1_pd(k_log_f64_r0), _mm_set1_pd(k_log_f64_r1));
+			r = RTM_VECTOR2D_MULV_ADD(r, s2, _mm_set1_pd(k_log_f64_r2));
 			__m128d q = _mm_add_pd(s2, _mm_set1_pd(k_log_f64_s0));
-			q = _mm_add_pd(_mm_mul_pd(q, s2), _mm_set1_pd(k_log_f64_s1));
-			q = _mm_add_pd(_mm_mul_pd(q, s2), _mm_set1_pd(k_log_f64_s2));
+			q = RTM_VECTOR2D_MULV_ADD(q, s2, _mm_set1_pd(k_log_f64_s1));
+			q = RTM_VECTOR2D_MULV_ADD(q, s2, _mm_set1_pd(k_log_f64_s2));
 			__m128d result = _mm_mul_pd(_mm_div_pd(_mm_mul_pd(s2, r), q), s);
 
-			result = _mm_add_pd(result, _mm_mul_pd(exponent, _mm_set1_pd(k_log_f64_ln2_lo)));
+			result = RTM_VECTOR2D_MULV_ADD(exponent, _mm_set1_pd(k_log_f64_ln2_lo), result);
 			result = _mm_add_pd(result, s);
-			result = _mm_add_pd(result, _mm_mul_pd(exponent, _mm_set1_pd(k_log_f64_ln2_hi)));
+			result = RTM_VECTOR2D_MULV_ADD(exponent, _mm_set1_pd(k_log_f64_ln2_hi), result);
 
 			// Special values: log(+inf) = +inf, log(0) = -inf, log(negative) = NaN, log(NaN) = NaN
 			const __m128d infinity = _mm_set1_pd(std::numeric_limits<double>::infinity());

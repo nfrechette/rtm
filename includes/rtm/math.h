@@ -35,7 +35,6 @@
 	#if defined(RTM_ARCH_X86) || defined(RTM_ARCH_X64)
 		#if defined(__AVX2__)
 			#define RTM_AVX2_INTRINSICS
-			#define RTM_FMA_INTRINSICS
 			#define RTM_AVX_INTRINSICS
 			#define RTM_SSE4_INTRINSICS
 			#define RTM_SSE3_INTRINSICS
@@ -54,6 +53,10 @@
 			#define RTM_SSE2_INTRINSICS
 		#else
 			#define RTM_SSE2_INTRINSICS
+		#endif
+
+		#if defined(__FMA__) || (defined(RTM_COMPILER_MSVC) && defined(__AVX2__))
+			#define RTM_FMA_INTRINSICS
 		#endif
 	#endif
 
@@ -99,7 +102,7 @@
 	#include <smmintrin.h>
 #endif
 
-#if defined(RTM_AVX_INTRINSICS)
+#if defined(RTM_AVX_INTRINSICS) || defined(RTM_FMA_INTRINSICS)
 	#include <immintrin.h>
 #endif
 

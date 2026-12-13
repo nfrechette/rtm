@@ -49,10 +49,22 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
 	/// All three inputs must be an float32x2_t.
 	#define RTM_VECTOR2F_MULV_ADD(v0, v1, v2) vmla_f32((v2), (v0), (v1))
+#elif defined(RTM_FMA_INTRINSICS)
+	/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
+	/// All three inputs must be an rtm::vector4f.
+	#define RTM_VECTOR4F_MULV_ADD(v0, v1, v2) _mm_fmadd_ps((v0), (v1), (v2))
+
+	/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
+	/// All three inputs must be an __m128d.
+	#define RTM_VECTOR2D_MULV_ADD(v0, v1, v2) _mm_fmadd_pd((v0), (v1), (v2))
 #elif defined(RTM_SSE2_INTRINSICS)
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
 	/// All three inputs must be an rtm::vector4f.
 	#define RTM_VECTOR4F_MULV_ADD(v0, v1, v2) _mm_add_ps(_mm_mul_ps((v0), (v1)), (v2))
+
+	/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
+	/// All three inputs must be an __m128d.
+	#define RTM_VECTOR2D_MULV_ADD(v0, v1, v2) _mm_add_pd(_mm_mul_pd((v0), (v1)), (v2))
 #elif defined(RTM_WASM128_INTRINSICS)
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
 	/// All three inputs must be an rtm::vector4f.
@@ -71,6 +83,10 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * s1)
 	/// The v0 and v2 inputs must be a rtm::vector4f and s1 must be a float.
 	#define RTM_VECTOR4F_MULS_ADD(v0, s1, v2) vmlaq_n_f32((v2), (v0), (s1))
+#elif defined(RTM_FMA_INTRINSICS)
+	/// Per component multiplication/addition of the three inputs: v2 + (v0 * s1)
+	/// The v0 and v2 inputs must be a rtm::vector4f and s1 must be a float.
+	#define RTM_VECTOR4F_MULS_ADD(v0, s1, v2) _mm_fmadd_ps((v0), _mm_set_ps1((s1)), (v2))
 #elif defined(RTM_SSE2_INTRINSICS)
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * s1)
 	/// The v0 and v2 inputs must be a rtm::vector4f and s1 must be a float.
@@ -95,6 +111,11 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 	/// This is mathematically equivalent to: v2 - (v0 * v1)
 	/// All three inputs must be an rtm::vector4f.
 	#define RTM_VECTOR4F_NEG_MULV_SUB(v0, v1, v2) vmlsq_f32((v2), (v0), (v1))
+#elif defined(RTM_FMA_INTRINSICS)
+	/// Per component negative multiplication/subtraction of the three inputs: -((v0 * v1) - v2)
+	/// This is mathematically equivalent to: v2 - (v0 * v1)
+	/// All three inputs must be an rtm::vector4f.
+	#define RTM_VECTOR4F_NEG_MULV_SUB(v0, v1, v2) _mm_fnmadd_ps((v0), (v1), (v2))
 #elif defined(RTM_SSE2_INTRINSICS)
 	/// Per component negative multiplication/subtraction of the three inputs: -((v0 * v1) - v2)
 	/// This is mathematically equivalent to: v2 - (v0 * v1)
@@ -122,6 +143,11 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 	/// This is mathematically equivalent to: v2 - (v0 * s1)
 	/// The v0 and v2 inputs must be a rtm::vector4f and s1 must be a float.
 	#define RTM_VECTOR4F_NEG_MULS_SUB(v0, s1, v2) vmlsq_n_f32((v2), (v0), (s1))
+#elif defined(RTM_FMA_INTRINSICS)
+	/// Per component negative multiplication/subtraction of the three inputs: -((v0 * s1) - v2)
+	/// This is mathematically equivalent to: v2 - (v0 * s1)
+	/// The v0 and v2 inputs must be a rtm::vector4f and s1 must be a float.
+	#define RTM_VECTOR4F_NEG_MULS_SUB(v0, s1, v2) _mm_fnmadd_ps((v0), _mm_set_ps1((s1)), (v2))
 #elif defined(RTM_SSE2_INTRINSICS)
 	/// Per component negative multiplication/subtraction of the three inputs: -((v0 * s1) - v2)
 	/// This is mathematically equivalent to: v2 - (v0 * s1)

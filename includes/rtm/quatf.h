@@ -1050,7 +1050,7 @@ namespace rtm
 		// Lerp the rotation after applying the bias
 		// ((1.0 - alpha) * start) + (alpha * (end ^ bias)) == (start - alpha * start) + (alpha * (end ^ bias))
 		__m128 alpha_ = _mm_set_ps1(alpha);
-		__m128 interpolated_rotation = _mm_add_ps(_mm_sub_ps(start, _mm_mul_ps(alpha_, start)), _mm_mul_ps(alpha_, _mm_xor_ps(end, bias)));
+		__m128 interpolated_rotation = RTM_VECTOR4F_MULV_ADD(alpha_, _mm_xor_ps(end, bias), RTM_VECTOR4F_NEG_MULV_SUB(alpha_, start, start));
 
 		// Now we need to normalize the resulting rotation. We first calculate the
 		// dot product to get the length squared: dot(interpolated_rotation, interpolated_rotation)
@@ -1203,7 +1203,7 @@ namespace rtm
 		// Lerp the rotation after applying the bias
 		// ((1.0 - alpha) * start) + (alpha * (end ^ bias)) == (start - alpha * start) + (alpha * (end ^ bias))
 		__m128 alpha_ = _mm_shuffle_ps(alpha.value, alpha.value, _MM_SHUFFLE(0, 0, 0, 0));
-		__m128 interpolated_rotation = _mm_add_ps(_mm_sub_ps(start, _mm_mul_ps(alpha_, start)), _mm_mul_ps(alpha_, _mm_xor_ps(end, bias)));
+		__m128 interpolated_rotation = RTM_VECTOR4F_MULV_ADD(alpha_, _mm_xor_ps(end, bias), RTM_VECTOR4F_NEG_MULV_SUB(alpha_, start, start));
 
 		// Now we need to normalize the resulting rotation. We first calculate the
 		// dot product to get the length squared: dot(interpolated_rotation, interpolated_rotation)

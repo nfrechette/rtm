@@ -31,6 +31,7 @@
 
 ### New features
 
+*  Add x64 and x86 FMA support (`RTM_FMA_INTRINSICS`): detect FMA from `__FMA__` (GCC and Clang) or `RTM_COMPILER_MSVC` with `__AVX2__` (MSVC), and use FMA instructions in `vector_mul_add`, `vector_neg_mul_sub`, `scalar_mul_add`, `scalar_neg_mul_sub`, `quat_lerp`, `vector_exp`, `vector_log`, and the float32 trigonometric polynomials. `scalar_neg_mul_sub(float, ...)` and `scalar_neg_mul_sub(double, ...)` are no longer `constexpr`
 *  Add `vqv_inverse_mul_point3(point, vqv)`: it multiplies a point with the inverse of a VQV transform. The result is exact, also with a non-uniform scale
 *  Add `vqv_mul_inverse(lhs, rhs)`: it computes lhs * inverse(rhs). When the scales are positive, `vqv_mul(vqv_mul_inverse(lhs, rhs), rhs)` is equal to lhs
 *  Add `vqv_inverse_mul(lhs, rhs)`: it computes inverse(lhs) * rhs. When the scales are positive, `vqv_mul(lhs, vqv_inverse_mul(lhs, rhs))` is equal to rhs. The result does not change when the origin of the world moves

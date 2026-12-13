@@ -43,6 +43,10 @@ jobs:
         uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
         with:
           args: 'python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu x64 -fast_math -avx -build'
+      - name: Building (release-x64 AVX2)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu x64 -fast_math -avx2 -build'
 
   osx-15:
     runs-on: macos-15

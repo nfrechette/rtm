@@ -44,6 +44,10 @@ jobs:
         uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
         with:
           args: 'python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu x64 -avx -build -unit_test'
+      - name: Building and running unit tests (release-x64 AVX2)
+        uses: docker://ghcr.io/nfrechette/toolchain-amd64-resolute:v2
+        with:
+          args: 'python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu x64 -avx2 -build -unit_test'
 
   linux-arm64:
     runs-on: ubuntu-24.04-arm
@@ -139,6 +143,10 @@ jobs:
         # Don't run AVX with arm64 and arm64ec
         if: ${{ !startsWith(matrix.cpu, 'arm64') }}
         run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (debug-${{ matrix.cpu }} AVX2)
+        # Don't run AVX2 with arm64 and arm64ec
+        if: ${{ !startsWith(matrix.cpu, 'arm64') }}
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Debug -cpu ${{ matrix.cpu }} -avx2 -build -unit_test
       - name: Building and running unit tests (release-${{ matrix.cpu }})
         run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -build -unit_test
       - name: Building and running unit tests (release-${{ matrix.cpu }} nosimd)
@@ -147,3 +155,7 @@ jobs:
         # Don't run AVX with arm64 and arm64ec
         if: ${{ !startsWith(matrix.cpu, 'arm64') }}
         run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -avx -build -unit_test
+      - name: Building and running unit tests (release-${{ matrix.cpu }} AVX2)
+        # Don't run AVX2 with arm64 and arm64ec
+        if: ${{ !startsWith(matrix.cpu, 'arm64') }}
+        run: python3 make.py -ci -clean -compiler ${{ matrix.compiler }} -config Release -cpu ${{ matrix.cpu }} -avx2 -build -unit_test

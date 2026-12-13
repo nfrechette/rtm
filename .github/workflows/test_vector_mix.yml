@@ -20,11 +20,13 @@ jobs:
       matrix:
         compiler: [gcc15, clang23]
         cpu: [x86, x64]
-        simd: [-simd, -nosimd, -avx]
+        simd: [-simd, -nosimd, -avx, -avx2]
         exclude:
-          # Don't run AVX with x86
+          # Don't run AVX or AVX2 with x86
           - cpu: x86
             simd: -avx
+          - cpu: x86
+            simd: -avx2
     steps:
       - name: Git checkout
         uses: actions/checkout@v7
@@ -109,7 +111,7 @@ jobs:
       matrix:
         compiler: [vs2026, vs2026-clang]
         cpu: [x86, x64]
-        simd: [-simd, -nosimd, -avx]
+        simd: [-simd, -nosimd, -avx, -avx2]
     steps:
       - name: Git checkout
         uses: actions/checkout@v7
