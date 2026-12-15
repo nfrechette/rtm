@@ -72,10 +72,20 @@ TEST_CASE("vector4d math exp/log", "[math][vector4]")
 TEST_CASE("vector4d avx layout", "[math][vector4]")
 {
 #if defined(RTM_AVX_TYPES)
+#if defined(RTM_COMPILER_GCC)
+	#pragma GCC diagnostic push
+#if __GNUC__ > 5
+	// GCC ignores the alignment attribute on SIMD template arguments
+	#pragma GCC diagnostic ignored "-Wignored-attributes"
+#endif
+#endif
 	static_assert(std::is_same<rtm::vector4d, __m256d>::value, "vector4d must alias __m256d");
 	static_assert(std::is_same<rtm::quatd, __m256d>::value, "quatd must alias __m256d");
 	static_assert(std::is_same<rtm::mask4d, __m256d>::value, "mask4d must alias __m256d");
 	static_assert(std::is_same<rtm::mask4q, __m256i>::value, "mask4q must alias __m256i");
+#if defined(RTM_COMPILER_GCC)
+	#pragma GCC diagnostic pop
+#endif
 	static_assert(sizeof(rtm::vector4d) == 32, "vector4d must be 32 bytes");
 	static_assert(alignof(rtm::vector4d) == 32, "vector4d must be 32-byte aligned");
 #endif
