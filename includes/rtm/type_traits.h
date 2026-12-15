@@ -133,9 +133,7 @@ namespace rtm
 #endif
 
 	// Alias all related double types
-	template<> struct related_types<mask4d> : related_types<double> {};
 	template<> struct related_types<vector4d> : related_types<double> {};
-	template<> struct related_types<quatd> : related_types<double> {};
 	template<> struct related_types<vqd> : related_types<double> {};
 	template<> struct related_types<vqsd> : related_types<double> {};
 	template<> struct related_types<vqvd> : related_types<double> {};
@@ -146,6 +144,14 @@ namespace rtm
 	template<> struct related_types<float2d> : related_types<double> {};
 	template<> struct related_types<float3d> : related_types<double> {};
 	template<> struct related_types<float4d> : related_types<double> {};
+
+#if defined(RTM_AVX_TYPES)
+	// mask4d is an alias of vector4d
+	// quatd is an alias of vector4d
+#else
+	template<> struct related_types<mask4d> : related_types<double> {};
+	template<> struct related_types<quatd> : related_types<double> {};
+#endif
 
 #if defined(RTM_SSE2_INTRINSICS)
 	template<> struct related_types<scalard> : related_types<double> {};

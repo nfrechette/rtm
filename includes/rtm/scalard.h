@@ -877,7 +877,11 @@ namespace rtm
 		scalard cos_ = scalar_cos(angle);
 
 		__m128d xy = _mm_unpacklo_pd(sin_.value, cos_.value);
+#if defined(RTM_AVX_TYPES)
+		return _mm256_castpd128_pd256(xy);
+#else
 		return vector4d{ xy, xy };
+#endif
 	}
 #endif
 
@@ -891,7 +895,10 @@ namespace rtm
 		scalard sin_ = scalar_sin(angle_);
 		scalard cos_ = scalar_cos(angle_);
 
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		__m128d xy = _mm_unpacklo_pd(sin_.value, cos_.value);
+		return _mm256_castpd128_pd256(xy);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy = _mm_unpacklo_pd(sin_.value, cos_.value);
 		return vector4d{ xy, xy };
 #elif defined(RTM_NEON64_INTRINSICS)

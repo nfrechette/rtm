@@ -30,6 +30,8 @@
 #include <rtm/quatd.h>
 #include <rtm/mask4d.h>
 
+#include <type_traits>
+
 #include "test_vector4_impl.h"
 
 TEST_CASE("vector4d math get/set", "[math][vector4]")
@@ -65,4 +67,17 @@ TEST_CASE("vector4d math mix zero", "[math][vector4]")
 TEST_CASE("vector4d math exp/log", "[math][vector4]")
 {
 	test_vector4_exp_log_impl<double>(1.0E-12);
+}
+
+TEST_CASE("vector4d avx layout", "[math][vector4]")
+{
+#if defined(RTM_AVX_TYPES)
+	static_assert(std::is_same<rtm::vector4d, __m256d>::value, "vector4d must alias __m256d");
+	static_assert(std::is_same<rtm::quatd, __m256d>::value, "quatd must alias __m256d");
+	static_assert(std::is_same<rtm::mask4d, __m256d>::value, "mask4d must alias __m256d");
+	static_assert(std::is_same<rtm::mask4q, __m256i>::value, "mask4q must alias __m256i");
+	static_assert(sizeof(rtm::vector4d) == 32, "vector4d must be 32 bytes");
+	static_assert(alignof(rtm::vector4d) == 32, "vector4d must be 32-byte aligned");
+#endif
+	CHECK(sizeof(rtm::vector4d) == 32);
 }

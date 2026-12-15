@@ -103,9 +103,21 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 		} while(0)
 #endif
 
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
 	/// Transposes a 4x4 matrix.
 	/// All inputs and outputs must be rtm::vector4d.
+	#define RTM_MATRIXD_TRANSPOSE_4X4(input_xyzw0, input_xyzw1, input_xyzw2, input_xyzw3, output_xxxx, output_yyyy, output_zzzz, output_wwww) \
+		do { \
+			const __m256d t0 = _mm256_unpacklo_pd((input_xyzw0), (input_xyzw1)); \
+			const __m256d t1 = _mm256_unpackhi_pd((input_xyzw0), (input_xyzw1)); \
+			const __m256d t2 = _mm256_unpacklo_pd((input_xyzw2), (input_xyzw3)); \
+			const __m256d t3 = _mm256_unpackhi_pd((input_xyzw2), (input_xyzw3)); \
+			(output_xxxx) = _mm256_permute2f128_pd(t0, t2, 0x20); \
+			(output_yyyy) = _mm256_permute2f128_pd(t1, t3, 0x20); \
+			(output_zzzz) = _mm256_permute2f128_pd(t0, t2, 0x31); \
+			(output_wwww) = _mm256_permute2f128_pd(t1, t3, 0x31); \
+		} while(0)
+#elif defined(RTM_SSE2_INTRINSICS)
 	#define RTM_MATRIXD_TRANSPOSE_4X4(input_xyzw0, input_xyzw1, input_xyzw2, input_xyzw3, output_xxxx, output_yyyy, output_zzzz, output_wwww) \
 		do { \
 			const __m128d x0x1 = _mm_unpacklo_pd(input_xyzw0.xy, input_xyzw1.xy); \
@@ -242,9 +254,20 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 		} while(0)
 #endif
 
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
 	/// Transposes a 3x3 matrix.
 	/// All inputs and outputs must be rtm::vector4d.
+	#define RTM_MATRIXD_TRANSPOSE_3X3(input_xyz0, input_xyz1, input_xyz2, output_xxx, output_yyy, output_zzz) \
+		do { \
+			const __m256d input_xyz2_ = (input_xyz2); \
+			const __m256d t0 = _mm256_unpacklo_pd((input_xyz0), (input_xyz1)); \
+			const __m256d t1 = _mm256_unpackhi_pd((input_xyz0), (input_xyz1)); \
+			const __m256d y2 = _mm256_unpackhi_pd(input_xyz2_, input_xyz2_); \
+			(output_xxx) = _mm256_permute2f128_pd(t0, input_xyz2_, 0x20); \
+			(output_yyy) = _mm256_permute2f128_pd(t1, y2, 0x20); \
+			(output_zzz) = _mm256_permute2f128_pd(t0, input_xyz2_, 0x31); \
+		} while(0)
+#elif defined(RTM_SSE2_INTRINSICS)
 	#define RTM_MATRIXD_TRANSPOSE_3X3(input_xyz0, input_xyz1, input_xyz2, output_xxx, output_yyy, output_zzz) \
 		do { \
 			const __m128d x0x1 = _mm_shuffle_pd(input_xyz0.xy, input_xyz1.xy, _MM_SHUFFLE2(0, 0)); \
@@ -352,9 +375,17 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 		} while(0)
 #endif
 
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
 	/// Transposes a 2x2 matrix.
 	/// All inputs and outputs must be rtm::vector4d.
+	#define RTM_MATRIXD_TRANSPOSE_2X2(input_xy0, input_xy1, output_xx, output_yy) \
+		do { \
+			const __m256d x0x1 = _mm256_unpacklo_pd((input_xy0), (input_xy1)); \
+			const __m256d y0y1 = _mm256_unpackhi_pd((input_xy0), (input_xy1)); \
+			(output_xx) = _mm256_permute2f128_pd(x0x1, x0x1, 0x00); \
+			(output_yy) = _mm256_permute2f128_pd(y0y1, y0y1, 0x00); \
+		} while(0)
+#elif defined(RTM_SSE2_INTRINSICS)
 	#define RTM_MATRIXD_TRANSPOSE_2X2(input_xy0, input_xy1, output_xx, output_yy) \
 		do { \
 			const __m128d x0x1 = _mm_unpacklo_pd((input_xy0).xy, (input_xy1).xy); \
@@ -458,9 +489,20 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 		} while(0)
 #endif
 
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
 	/// Transposes a 4x3 matrix.
 	/// All inputs and outputs must be rtm::vector4d.
+	#define RTM_MATRIXD_TRANSPOSE_4X3(input_xyz0, input_xyz1, input_xyz2, input_xyz3, output_xxxx, output_yyyy, output_zzzz) \
+		do { \
+			const __m256d t0 = _mm256_unpacklo_pd((input_xyz0), (input_xyz1)); \
+			const __m256d t1 = _mm256_unpackhi_pd((input_xyz0), (input_xyz1)); \
+			const __m256d t2 = _mm256_unpacklo_pd((input_xyz2), (input_xyz3)); \
+			const __m256d t3 = _mm256_unpackhi_pd((input_xyz2), (input_xyz3)); \
+			(output_xxxx) = _mm256_permute2f128_pd(t0, t2, 0x20); \
+			(output_yyyy) = _mm256_permute2f128_pd(t1, t3, 0x20); \
+			(output_zzzz) = _mm256_permute2f128_pd(t0, t2, 0x31); \
+		} while(0)
+#elif defined(RTM_SSE2_INTRINSICS)
 	#define RTM_MATRIXD_TRANSPOSE_4X3(input_xyz0, input_xyz1, input_xyz2, input_xyz3, output_xxxx, output_yyyy, output_zzzz) \
 		do { \
 			const __m128d x0x1 = _mm_unpacklo_pd(input_xyz0.xy, input_xyz1.xy); \
@@ -590,9 +632,21 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 		} while(0)
 #endif
 
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
 	/// Transposes a 3x4 matrix.
 	/// All inputs and outputs must be rtm::vector4d.
+	#define RTM_MATRIXD_TRANSPOSE_3X4(input_xyzw0, input_xyzw1, input_xyzw2, output_xxx, output_yyy, output_zzz, output_www) \
+		do { \
+			const __m256d input_xyzw2_ = (input_xyzw2); \
+			const __m256d t0 = _mm256_unpacklo_pd((input_xyzw0), (input_xyzw1)); \
+			const __m256d t1 = _mm256_unpackhi_pd((input_xyzw0), (input_xyzw1)); \
+			const __m256d y2w2 = _mm256_unpackhi_pd(input_xyzw2_, input_xyzw2_); \
+			(output_xxx) = _mm256_permute2f128_pd(t0, input_xyzw2_, 0x20); \
+			(output_yyy) = _mm256_permute2f128_pd(t1, y2w2, 0x20); \
+			(output_zzz) = _mm256_permute2f128_pd(t0, input_xyzw2_, 0x31); \
+			(output_www) = _mm256_permute2f128_pd(t1, y2w2, 0x31); \
+		} while(0)
+#elif defined(RTM_SSE2_INTRINSICS)
 	#define RTM_MATRIXD_TRANSPOSE_3X4(input_xyzw0, input_xyzw1, input_xyzw2, output_xxx, output_yyy, output_zzz, output_www) \
 		do { \
 			const __m128d x0x1 = _mm_unpacklo_pd(input_xyzw0.xy, input_xyzw1.xy); \

@@ -53,7 +53,9 @@ namespace rtm
 	/// Loads an unaligned vector4 from memory.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_load(const double* input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_loadu_pd(input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_loadu_pd(input), _mm_loadu_pd(input + 2) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_v128_load(input), wasm_v128_load(input + 2) };
@@ -67,7 +69,9 @@ namespace rtm
 	/// Loads an input scalar from memory into the [x] component and sets the [yzw] components to zero.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_load1(const double* input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_set_pd(0.0, 0.0, 0.0, *input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128d zero = _mm_setzero_pd();
 		return vector4d{ _mm_loadl_pd(zero, input), zero };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -84,7 +88,9 @@ namespace rtm
 	/// Loads an unaligned vector2 from memory and sets the [zw] components to zero.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_load2(const double* input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(_mm_loadu_pd(input)), _mm_setzero_pd(), 1);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_loadu_pd(input), _mm_setzero_pd() };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_v128_load(input), wasm_f64x2_splat(0.0) };
@@ -98,7 +104,11 @@ namespace rtm
 	/// Loads an unaligned vector3 from memory and sets the [w] component to zero.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_load3(const double* input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128d xy = _mm_loadu_pd(input);
+		const __m128d z0 = _mm_load_sd(input + 2);
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(xy), z0, 1);
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128d zero = _mm_setzero_pd();
 		return vector4d{ _mm_loadu_pd(input), _mm_loadl_pd(zero, input + 2) };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -115,7 +125,9 @@ namespace rtm
 	/// Loads an unaligned vector4 from memory.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_load(const float4d* input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_loadu_pd(&input->x);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_loadu_pd(&input->x), _mm_loadu_pd(&input->z) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_v128_load(&input->x), wasm_v128_load(&input->z) };
@@ -129,7 +141,9 @@ namespace rtm
 	/// Loads an unaligned vector2 from memory and sets the [zw] components to zero.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_load2(const float2d* input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(_mm_loadu_pd(&input->x)), _mm_setzero_pd(), 1);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_loadu_pd(&input->x), _mm_setzero_pd() };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_v128_load(&input->x), wasm_f64x2_splat(0.0) };
@@ -143,7 +157,11 @@ namespace rtm
 	/// Loads an unaligned vector3 from memory and sets the [w] component to zero.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_load3(const float3d* input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128d xy = _mm_loadu_pd(&input->x);
+		const __m128d z0 = _mm_load_sd(&input->z);
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(xy), z0, 1);
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128d zero = _mm_setzero_pd();
 		return vector4d{ _mm_loadu_pd(&input->x), _mm_loadl_pd(zero, &input->z) };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -160,7 +178,9 @@ namespace rtm
 	/// Loads an input scalar from memory into the [xyzw] components.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_broadcast(const double* input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_broadcast_sd(input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128d value = _mm_load1_pd(input);
 		return vector4d{ value, value };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -177,7 +197,9 @@ namespace rtm
 	/// Casts a quaternion to a vector4.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL quat_to_vector(quatd_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return input;
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ input.xy, input.zw };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ input.xy, input.zw };
@@ -191,7 +213,9 @@ namespace rtm
 	/// Casts a vector4 float32 variant to a float64 variant.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_cast(vector4f_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_cvtps_pd(input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_cvtps_pd(input), _mm_cvtps_pd(_mm_shuffle_ps(input, input, _MM_SHUFFLE(3, 2, 3, 2))) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_f64x2_promote_low_f32x4(input), wasm_f64x2_promote_low_f32x4(wasm_i32x4_shuffle(input, input, 2, 3, 2, 3)) };
@@ -214,7 +238,9 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				return _mm_cvtsd_f64(_mm256_castpd256_pd128(input));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return _mm_cvtsd_f64(input.xy);
 #elif defined(RTM_WASM128_INTRINSICS)
 				return wasm_f64x2_extract_lane(input.xy, 0);
@@ -238,7 +264,9 @@ namespace rtm
 	/// Returns the vector4 [x] component.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL vector_get_x_as_scalar(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return scalard{ _mm256_castpd256_pd128(input) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		return scalard{ input.xy };
 #else
 		return vector_get_x(input);
@@ -255,7 +283,10 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				const __m128d xy = _mm256_castpd256_pd128(input);
+				return _mm_cvtsd_f64(_mm_shuffle_pd(xy, xy, _MM_SHUFFLE2(0, 1)));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return _mm_cvtsd_f64(_mm_shuffle_pd(input.xy, input.xy, _MM_SHUFFLE2(0, 1)));
 #elif defined(RTM_WASM128_INTRINSICS)
 				return wasm_f64x2_extract_lane(input.xy, 1);
@@ -279,7 +310,10 @@ namespace rtm
 	/// Returns the vector4 [y] component.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL vector_get_y_as_scalar(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128d xy = _mm256_castpd256_pd128(input);
+		return scalard{ _mm_shuffle_pd(xy, xy, _MM_SHUFFLE2(0, 1)) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		return scalard{ _mm_shuffle_pd(input.xy, input.xy, _MM_SHUFFLE2(0, 1)) };
 #else
 		return vector_get_y(input);
@@ -296,7 +330,9 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				return _mm_cvtsd_f64(_mm256_extractf128_pd(input, 1));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return _mm_cvtsd_f64(input.zw);
 #elif defined(RTM_WASM128_INTRINSICS)
 				return wasm_f64x2_extract_lane(input.zw, 0);
@@ -320,7 +356,9 @@ namespace rtm
 	/// Returns the vector4 [z] component.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL vector_get_z_as_scalar(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return scalard{ _mm256_extractf128_pd(input, 1) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		return scalard{ input.zw };
 #else
 		return vector_get_z(input);
@@ -337,7 +375,10 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				const __m128d zw = _mm256_extractf128_pd(input, 1);
+				return _mm_cvtsd_f64(_mm_shuffle_pd(zw, zw, _MM_SHUFFLE2(0, 1)));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return _mm_cvtsd_f64(_mm_shuffle_pd(input.zw, input.zw, _MM_SHUFFLE2(0, 1)));
 #elif defined(RTM_WASM128_INTRINSICS)
 				return wasm_f64x2_extract_lane(input.zw, 1);
@@ -361,7 +402,10 @@ namespace rtm
 	/// Returns the vector4 [w] component.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL vector_get_w_as_scalar(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128d zw = _mm256_extractf128_pd(input, 1);
+		return scalard{ _mm_shuffle_pd(zw, zw, _MM_SHUFFLE2(0, 1)) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		return scalard{ _mm_shuffle_pd(input.zw, input.zw, _MM_SHUFFLE2(0, 1)) };
 #else
 		return vector_get_w(input);
@@ -542,7 +586,14 @@ namespace rtm
 	/// Returns the smallest component in the input vector as a scalar.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL vector_get_min_component_as_scalar(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		// min(min(x, z), min(y, w)) with the semantics of vector_min
+		const __m128d xy = _mm256_castpd256_pd128(input);
+		const __m128d zw = _mm256_extractf128_pd(input, 1);
+		const __m128d xz_yw = _mm_min_pd(zw, xy);
+		const __m128d yw_yw = _mm_shuffle_pd(xz_yw, xz_yw, _MM_SHUFFLE2(0, 1));
+		return scalard{ _mm_min_pd(yw_yw, xz_yw) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		// min(min(x, z), min(y, w)) with the semantics of vector_min
 		__m128d xz_yw = _mm_min_pd(input.zw, input.xy);
 		__m128d yw_yw = _mm_shuffle_pd(xz_yw, xz_yw, _MM_SHUFFLE2(0, 1));
@@ -561,7 +612,14 @@ namespace rtm
 	/// Returns the largest component in the input vector as a scalar.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL vector_get_max_component_as_scalar(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		// max(max(x, z), max(y, w)) with the semantics of vector_max
+		const __m128d xy = _mm256_castpd256_pd128(input);
+		const __m128d zw = _mm256_extractf128_pd(input, 1);
+		const __m128d xz_yw = _mm_max_pd(zw, xy);
+		const __m128d yw_yw = _mm_shuffle_pd(xz_yw, xz_yw, _MM_SHUFFLE2(0, 1));
+		return scalard{ _mm_max_pd(yw_yw, xz_yw) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		// max(max(x, z), max(y, w)) with the semantics of vector_max
 		__m128d xz_yw = _mm_max_pd(input.zw, input.xy);
 		__m128d yw_yw = _mm_shuffle_pd(xz_yw, xz_yw, _MM_SHUFFLE2(0, 1));
@@ -574,7 +632,9 @@ namespace rtm
 	/// Sets the vector4 [x] component and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_x(vector4d_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_blend_pd(input, _mm256_set1_pd(lane_value), 0x1);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_move_sd(input.xy, _mm_set_sd(lane_value)), input.zw };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_f64x2_replace_lane(input.xy, 0, lane_value), input.zw };
@@ -589,14 +649,20 @@ namespace rtm
 	/// Sets the vector4 [x] component and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_x(vector4d_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+		return _mm256_blend_pd(input, _mm256_castpd128_pd256(lane_value.value), 0x1);
+#else
 		return vector4d{ _mm_move_sd(input.xy, lane_value.value), input.zw };
+#endif
 	}
 #endif
 
 	/// Sets the vector4 [y] component and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_y(vector4d_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_blend_pd(input, _mm256_set1_pd(lane_value), 0x2);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_shuffle_pd(input.xy, _mm_set_sd(lane_value), _MM_SHUFFLE2(0, 0)), input.zw };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_f64x2_replace_lane(input.xy, 1, lane_value), input.zw };
@@ -611,14 +677,20 @@ namespace rtm
 	/// Sets the vector4 [y] component and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_y(vector4d_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+		return _mm256_blend_pd(input, _mm256_castpd128_pd256(_mm_movedup_pd(lane_value.value)), 0x2);
+#else
 		return vector4d{ _mm_shuffle_pd(input.xy, lane_value.value, _MM_SHUFFLE2(0, 0)), input.zw };
+#endif
 	}
 #endif
 
 	/// Sets the vector4 [z] component and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_z(vector4d_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_blend_pd(input, _mm256_set1_pd(lane_value), 0x4);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ input.xy, _mm_move_sd(input.zw, _mm_set_sd(lane_value)) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ input.xy, wasm_f64x2_replace_lane(input.zw, 0, lane_value) };
@@ -633,14 +705,20 @@ namespace rtm
 	/// Sets the vector4 [z] component and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_z(vector4d_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+		return _mm256_blend_pd(input, _mm256_insertf128_pd(input, lane_value.value, 1), 0x4);
+#else
 		return vector4d{ input.xy, _mm_move_sd(input.zw, lane_value.value) };
+#endif
 	}
 #endif
 
 	/// Sets the vector4 [w] component and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_w(vector4d_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_blend_pd(input, _mm256_set1_pd(lane_value), 0x8);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ input.xy, _mm_shuffle_pd(input.zw, _mm_set_sd(lane_value), _MM_SHUFFLE2(0, 0)) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ input.xy, wasm_f64x2_replace_lane(input.zw, 1, lane_value) };
@@ -655,7 +733,16 @@ namespace rtm
 	/// Sets the vector4 [w] component and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_w(vector4d_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		return _mm256_blend_pd(input, _mm256_broadcastsd_pd(lane_value.value), 0x8);
+	#else
+		const __m128d zw = _mm_shuffle_pd(_mm256_extractf128_pd(input, 1), lane_value.value, _MM_SHUFFLE2(0, 0));
+		return _mm256_insertf128_pd(input, zw, 1);
+	#endif
+#else
 		return vector4d{ input.xy, _mm_shuffle_pd(input.zw, lane_value.value, _MM_SHUFFLE2(0, 0)) };
+#endif
 	}
 #endif
 
@@ -830,7 +917,9 @@ namespace rtm
 	/// Writes a vector4 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store(vector4d_arg0 input, double* output) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm256_storeu_pd(output, input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(output, input.xy);
 		_mm_storeu_pd(output + 2, input.zw);
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -850,7 +939,9 @@ namespace rtm
 	/// Writes a vector1 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store1(vector4d_arg0 input, double* output) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm_store_sd(output, _mm256_castpd256_pd128(input));
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_store_sd(output, input.xy);
 #elif defined(RTM_WASM128_INTRINSICS)
 		wasm_v128_store64_lane(output, input.xy, 0);
@@ -864,7 +955,9 @@ namespace rtm
 	/// Writes a vector2 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store2(vector4d_arg0 input, double* output) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm_storeu_pd(output, _mm256_castpd256_pd128(input));
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(output, input.xy);
 #elif defined(RTM_WASM128_INTRINSICS)
 		wasm_v128_store(output, input.xy);
@@ -879,7 +972,10 @@ namespace rtm
 	/// Writes a vector3 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store3(vector4d_arg0 input, double* output) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm_storeu_pd(output, _mm256_castpd256_pd128(input));
+		_mm_store_sd(output + 2, _mm256_extractf128_pd(input, 1));
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(output, input.xy);
 		_mm_store_sd(output + 2, input.zw);
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -898,7 +994,9 @@ namespace rtm
 	/// Writes a vector4 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store(vector4d_arg0 input, uint8_t* output) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm256_storeu_pd(rtm_impl::bit_cast<double*>(output), input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(rtm_impl::bit_cast<double*>(output), input.xy);
 		_mm_storeu_pd(rtm_impl::bit_cast<double*>(output) + 2, input.zw);
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -915,7 +1013,9 @@ namespace rtm
 	/// Writes a vector1 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store1(vector4d_arg0 input, uint8_t* output)
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm_store_sd(rtm_impl::bit_cast<double*>(output), _mm256_castpd256_pd128(input));
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_store_sd(rtm_impl::bit_cast<double*>(output), input.xy);
 #elif defined(RTM_WASM128_INTRINSICS)
 		wasm_v128_store64_lane(output, input.xy, 0);
@@ -929,7 +1029,9 @@ namespace rtm
 	/// Writes a vector2 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store2(vector4d_arg0 input, uint8_t* output)
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm_storeu_pd(rtm_impl::bit_cast<double*>(output), _mm256_castpd256_pd128(input));
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(rtm_impl::bit_cast<double*>(output), input.xy);
 #elif defined(RTM_WASM128_INTRINSICS)
 		wasm_v128_store(output, input.xy);
@@ -943,7 +1045,10 @@ namespace rtm
 	/// Writes a vector3 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store3(vector4d_arg0 input, uint8_t* output)
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm_storeu_pd(rtm_impl::bit_cast<double*>(output), _mm256_castpd256_pd128(input));
+		_mm_store_sd(rtm_impl::bit_cast<double*>(output) + 2, _mm256_extractf128_pd(input, 1));
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(rtm_impl::bit_cast<double*>(output), input.xy);
 		_mm_store_sd(rtm_impl::bit_cast<double*>(output) + 2, input.zw);
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -960,7 +1065,9 @@ namespace rtm
 	/// Writes a vector4 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store(vector4d_arg0 input, float4d* output) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm256_storeu_pd(&output->x, input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(&output->x, input.xy);
 		_mm_storeu_pd(&output->z, input.zw);
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -980,7 +1087,9 @@ namespace rtm
 	/// Writes a vector2 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store2(vector4d_arg0 input, float2d* output) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm_storeu_pd(&output->x, _mm256_castpd256_pd128(input));
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(&output->x, input.xy);
 #elif defined(RTM_WASM128_INTRINSICS)
 		wasm_v128_store(&output->x, input.xy);
@@ -995,7 +1104,10 @@ namespace rtm
 	/// Writes a vector3 to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL vector_store3(vector4d_arg0 input, float3d* output) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm_storeu_pd(&output->x, _mm256_castpd256_pd128(input));
+		_mm_store_sd(&output->z, _mm256_extractf128_pd(input, 1));
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(&output->x, input.xy);
 		_mm_store_sd(&output->z, input.zw);
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -1024,7 +1136,9 @@ namespace rtm
 	/// Per component addition of the two inputs: lhs + rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_add(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_add_pd(lhs, rhs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_add_pd(lhs.xy, rhs.xy), _mm_add_pd(lhs.zw, rhs.zw) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_f64x2_add(lhs.xy, rhs.xy), wasm_f64x2_add(lhs.zw, rhs.zw) };
@@ -1038,7 +1152,9 @@ namespace rtm
 	/// Per component subtraction of the two inputs: lhs - rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_sub(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_sub_pd(lhs, rhs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_sub_pd(lhs.xy, rhs.xy), _mm_sub_pd(lhs.zw, rhs.zw) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_f64x2_sub(lhs.xy, rhs.xy), wasm_f64x2_sub(lhs.zw, rhs.zw) };
@@ -1052,7 +1168,9 @@ namespace rtm
 	/// Per component multiplication of the two inputs: lhs * rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_mul(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_mul_pd(lhs, rhs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_mul_pd(lhs.xy, rhs.xy), _mm_mul_pd(lhs.zw, rhs.zw) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_f64x2_mul(lhs.xy, rhs.xy), wasm_f64x2_mul(lhs.zw, rhs.zw) };
@@ -1073,15 +1191,21 @@ namespace rtm
 	/// Per component multiplication of the vector by a scalar: lhs * rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_mul(vector4d_arg0 lhs, scalard_arg2 rhs) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+		return _mm256_mul_pd(lhs, vector_set(rhs));
+#else
 		const __m128d rhs_xx = _mm_shuffle_pd(rhs.value, rhs.value, _MM_SHUFFLE2(0, 0));
 		return vector4d{ _mm_mul_pd(lhs.xy, rhs_xx), _mm_mul_pd(lhs.zw, rhs_xx) };
+#endif
 	}
 #endif
 
 	/// Per component division of the two inputs: lhs / rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_div(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_div_pd(lhs, rhs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_div_pd(lhs.xy, rhs.xy), _mm_div_pd(lhs.zw, rhs.zw) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_f64x2_div(lhs.xy, rhs.xy), wasm_f64x2_div(lhs.zw, rhs.zw) };
@@ -1097,7 +1221,10 @@ namespace rtm
 	/// All the code paths give the same result.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_max(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		// vmaxpd returns its second input when the inputs are equal or when one of them is NaN
+		return _mm256_max_pd(rhs, lhs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		// maxpd returns its second input when the inputs are equal or when one of them is NaN
 		return vector4d{ _mm_max_pd(rhs.xy, lhs.xy), _mm_max_pd(rhs.zw, lhs.zw) };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -1115,7 +1242,10 @@ namespace rtm
 	/// All the code paths give the same result.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_min(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		// vminpd returns its second input when the inputs are equal or when one of them is NaN
+		return _mm256_min_pd(rhs, lhs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		// minpd returns its second input when the inputs are equal or when one of them is NaN
 		return vector4d{ _mm_min_pd(rhs.xy, lhs.xy), _mm_min_pd(rhs.zw, lhs.zw) };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -1138,7 +1268,10 @@ namespace rtm
 	/// Per component absolute of the input: abs(input)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_abs(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m256d abs_mask = _mm256_castsi256_pd(_mm256_set1_epi64x(0x7FFFFFFFFFFFFFFFULL));
+		return _mm256_and_pd(input, abs_mask);
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128d abs_mask = _mm_castsi128_pd(_mm_set_epi64x(0x7FFFFFFFFFFFFFFFULL, 0x7FFFFFFFFFFFFFFFULL));
 		return vector4d{ _mm_and_pd(input.xy, abs_mask), _mm_and_pd(input.zw, abs_mask) };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -1153,7 +1286,10 @@ namespace rtm
 	/// Per component negation of the input: -input
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_neg(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		constexpr __m256d signs = RTM_VECTOR4D_MAKE(-0.0, -0.0, -0.0, -0.0);
+		return _mm256_xor_pd(input, signs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		constexpr __m128d signs = RTM_VECTOR2D_MAKE(-0.0, -0.0);
 		return vector4d{ _mm_xor_pd(input.xy, signs), _mm_xor_pd(input.zw, signs) };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -1170,7 +1306,10 @@ namespace rtm
 	template<bool x, bool y, bool z, bool w>
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_neg(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		constexpr __m256d signs = RTM_VECTOR4D_MAKE(x ? -0.0 : 0.0, y ? -0.0 : 0.0, z ? -0.0 : 0.0, w ? -0.0 : 0.0);
+		return _mm256_xor_pd(input, signs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		constexpr __m128d signs_xy = RTM_VECTOR2D_MAKE(x ? -0.0 : 0.0, y ? -0.0 : 0.0);
 		constexpr __m128d signs_zw = RTM_VECTOR2D_MAKE(z ? -0.0 : 0.0, w ? -0.0 : 0.0);
 		return vector4d{ _mm_xor_pd(input.xy, signs_xy), _mm_xor_pd(input.zw, signs_zw) };
@@ -1213,7 +1352,9 @@ namespace rtm
 	/// Per component square root of the input: sqrt(input)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_sqrt(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_sqrt_pd(input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_sqrt_pd(input.xy), _mm_sqrt_pd(input.zw) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_f64x2_sqrt(input.xy), wasm_f64x2_sqrt(input.zw) };
@@ -1243,7 +1384,9 @@ namespace rtm
 	/// vector_ceil([1.8, 1.0, -1.8, -1.0]) = [2.0, 1.0, -1.0, -1.0]
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline vector4d RTM_SIMD_CALL vector_ceil(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE4_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_ceil_pd(input);
+#elif defined(RTM_SSE4_INTRINSICS)
 		return vector4d{ _mm_ceil_pd(input.xy), _mm_ceil_pd(input.zw) };
 #elif defined(RTM_SSE2_INTRINSICS)
 		// NaN, +- Infinity, and numbers larger or equal to 2^52 remain unchanged
@@ -1303,7 +1446,9 @@ namespace rtm
 	/// vector_floor([1.8, 1.0, -1.8, -1.0]) = [1.0, 1.0, -2.0, -1.0]
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline vector4d RTM_SIMD_CALL vector_floor(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE4_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_floor_pd(input);
+#elif defined(RTM_SSE4_INTRINSICS)
 		return vector4d{ _mm_floor_pd(input.xy), _mm_floor_pd(input.zw) };
 #elif defined(RTM_SSE2_INTRINSICS)
 		// NaN, +- Infinity, and numbers larger or equal to 2^52 remain unchanged
@@ -1362,7 +1507,35 @@ namespace rtm
 	/// 3D cross product: lhs x rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_cross3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		// cross(a, b).zxy = (a * b.yzx) - (a.yzx * b)
+		const __m256d lhs_yzx = _mm256_permute4x64_pd(lhs, _MM_SHUFFLE(3, 0, 2, 1));
+		const __m256d rhs_yzx = _mm256_permute4x64_pd(rhs, _MM_SHUFFLE(3, 0, 2, 1));
+		#if defined(RTM_FMA_INTRINSICS)
+			const __m256d tmp = _mm256_fmsub_pd(lhs, rhs_yzx, _mm256_mul_pd(lhs_yzx, rhs));
+		#else
+			const __m256d tmp = _mm256_sub_pd(_mm256_mul_pd(lhs, rhs_yzx), _mm256_mul_pd(lhs_yzx, rhs));
+		#endif
+		// cross(a, b) = ((a * b.yzx) - (a.yzx * b)).yzx
+		return _mm256_permute4x64_pd(tmp, _MM_SHUFFLE(3, 0, 2, 1));
+	#else
+		// cross(a, b).zxy = (a * b.yzx) - (a.yzx * b)
+		const __m128d lhs_xy = _mm256_castpd256_pd128(lhs);
+		const __m128d lhs_zw = _mm256_extractf128_pd(lhs, 1);
+		const __m128d rhs_xy = _mm256_castpd256_pd128(rhs);
+		const __m128d rhs_zw = _mm256_extractf128_pd(rhs, 1);
+		const __m128d lhs_yz = _mm_shuffle_pd(lhs_xy, lhs_zw, _MM_SHUFFLE2(0, 1));
+		const __m128d rhs_yz = _mm_shuffle_pd(rhs_xy, rhs_zw, _MM_SHUFFLE2(0, 1));
+
+		const __m128d tmp_zx = _mm_sub_pd(_mm_mul_pd(lhs_xy, rhs_yz), _mm_mul_pd(lhs_yz, rhs_xy));
+		const __m128d tmp_y = _mm_sub_pd(_mm_mul_pd(lhs_zw, rhs_xy), _mm_mul_pd(lhs_xy, rhs_zw));
+
+		// cross(a, b) = ((a * b.yzx) - (a.yzx * b)).yzx
+		const __m128d result_xy = _mm_shuffle_pd(tmp_zx, tmp_y, _MM_SHUFFLE2(0, 1));
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(result_xy), tmp_zx, 1);
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		// cross(a, b).zxy = (a * b.yzx) - (a.yzx * b)
 		__m128d lhs_yz = _mm_shuffle_pd(lhs.xy, lhs.zw, _MM_SHUFFLE2(0, 1));
 		__m128d lhs_xy = lhs.xy;
@@ -1422,7 +1595,15 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				const __m256d prod = _mm256_mul_pd(lhs, rhs);
+				const __m128d x2_y2 = _mm256_castpd256_pd128(prod);
+				const __m128d z2_w2 = _mm256_extractf128_pd(prod, 1);
+				const __m128d x2z2_y2w2 = _mm_add_pd(x2_y2, z2_w2);
+				const __m128d y2w2 = _mm_shuffle_pd(x2z2_y2w2, x2z2_y2w2, _MM_SHUFFLE2(1, 1));
+				const __m128d x2y2z2w2 = _mm_add_pd(x2z2_y2w2, y2w2);
+				return _mm_cvtsd_f64(x2y2z2w2);
+#elif defined(RTM_SSE2_INTRINSICS)
 				const __m128d x2_y2 = _mm_mul_pd(lhs.xy, rhs.xy);
 				const __m128d z2_w2 = _mm_mul_pd(lhs.zw, rhs.zw);
 				const __m128d x2z2_y2w2 = _mm_add_pd(x2_y2, z2_w2);
@@ -1470,7 +1651,15 @@ namespace rtm
 	/// 4D dot product: lhs . rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL vector_dot_as_scalar(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m256d prod = _mm256_mul_pd(lhs, rhs);
+		const __m128d x2_y2 = _mm256_castpd256_pd128(prod);
+		const __m128d z2_w2 = _mm256_extractf128_pd(prod, 1);
+		const __m128d x2z2_y2w2 = _mm_add_pd(x2_y2, z2_w2);
+		const __m128d y2w2 = _mm_shuffle_pd(x2z2_y2w2, x2z2_y2w2, _MM_SHUFFLE2(1, 1));
+		const __m128d x2y2z2w2 = _mm_add_pd(x2z2_y2w2, y2w2);
+		return scalard{ x2y2z2w2 };
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128d x2_y2 = _mm_mul_pd(lhs.xy, rhs.xy);
 		const __m128d z2_w2 = _mm_mul_pd(lhs.zw, rhs.zw);
 		const __m128d x2z2_y2w2 = _mm_add_pd(x2_y2, z2_w2);
@@ -1520,7 +1709,11 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				const __m128d x2_y2 = _mm_mul_pd(_mm256_castpd256_pd128(lhs), _mm256_castpd256_pd128(rhs));
+				const __m128d y2 = _mm_shuffle_pd(x2_y2, x2_y2, _MM_SHUFFLE2(0, 1));
+				return _mm_cvtsd_f64(_mm_add_sd(x2_y2, y2));
+#elif defined(RTM_SSE2_INTRINSICS)
 				__m128d x2_y2 = _mm_mul_pd(lhs.xy, rhs.xy);
 				__m128d y2 = _mm_shuffle_pd(x2_y2, x2_y2, _MM_SHUFFLE2(0, 1));
 				return _mm_cvtsd_f64(_mm_add_sd(x2_y2, y2));
@@ -1549,7 +1742,11 @@ namespace rtm
 	/// 2D dot product: lhs . rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL vector_dot2_as_scalar(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128d x2_y2 = _mm_mul_pd(_mm256_castpd256_pd128(lhs), _mm256_castpd256_pd128(rhs));
+		const __m128d y2 = _mm_shuffle_pd(x2_y2, x2_y2, _MM_SHUFFLE2(0, 1));
+		return scalard{ _mm_add_sd(x2_y2, y2) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d x2_y2 = _mm_mul_pd(lhs.xy, rhs.xy);
 		__m128d y2 = _mm_shuffle_pd(x2_y2, x2_y2, _MM_SHUFFLE2(0, 1));
 		return scalard{ _mm_add_sd(x2_y2, y2) };
@@ -1574,7 +1771,14 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				const __m256d prod = _mm256_mul_pd(lhs, rhs);
+				const __m128d x2_y2 = _mm256_castpd256_pd128(prod);
+				const __m128d z2_w2 = _mm256_extractf128_pd(prod, 1);
+				const __m128d y2 = _mm_shuffle_pd(x2_y2, x2_y2, _MM_SHUFFLE2(0, 1));
+				const __m128d x2y2 = _mm_add_sd(x2_y2, y2);
+				return _mm_cvtsd_f64(_mm_add_sd(x2y2, z2_w2));
+#elif defined(RTM_SSE2_INTRINSICS)
 				__m128d x2_y2 = _mm_mul_pd(lhs.xy, rhs.xy);
 				__m128d z2_w2 = _mm_mul_pd(lhs.zw, rhs.zw);
 				__m128d y2 = _mm_shuffle_pd(x2_y2, x2_y2, _MM_SHUFFLE2(0, 1));
@@ -1607,7 +1811,14 @@ namespace rtm
 	/// 3D dot product: lhs . rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL vector_dot3_as_scalar(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m256d prod = _mm256_mul_pd(lhs, rhs);
+		const __m128d x2_y2 = _mm256_castpd256_pd128(prod);
+		const __m128d z2_w2 = _mm256_extractf128_pd(prod, 1);
+		const __m128d y2 = _mm_shuffle_pd(x2_y2, x2_y2, _MM_SHUFFLE2(0, 1));
+		const __m128d x2y2 = _mm_add_sd(x2_y2, y2);
+		return scalard{ _mm_add_sd(x2y2, z2_w2) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d x2_y2 = _mm_mul_pd(lhs.xy, rhs.xy);
 		__m128d z2_w2 = _mm_mul_pd(lhs.zw, rhs.zw);
 		__m128d y2 = _mm_shuffle_pd(x2_y2, x2_y2, _MM_SHUFFLE2(0, 1));
@@ -1945,9 +2156,11 @@ namespace rtm
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_mul_add(vector4d_arg0 v0, vector4d_arg1 v1, vector4d_arg2 v2) RTM_NO_EXCEPT
 	{
-#if defined(RTM_NEON64_INTRINSICS)
+#if defined(RTM_AVX_TYPES) && defined(RTM_FMA_INTRINSICS)
+		return _mm256_fmadd_pd(v0, v1, v2);
+#elif defined(RTM_NEON64_INTRINSICS)
 		return vector4d{ vfmaq_f64(v2.xy, v0.xy, v1.xy), vfmaq_f64(v2.zw, v0.zw, v1.zw) };
-#elif defined(RTM_FMA_INTRINSICS)
+#elif defined(RTM_FMA_INTRINSICS) && !defined(RTM_AVX_TYPES)
 		return vector4d{ _mm_fmadd_pd(v0.xy, v1.xy, v2.xy), _mm_fmadd_pd(v0.zw, v1.zw, v2.zw) };
 #else
 		return vector_add(vector_mul(v0, v1), v2);
@@ -1957,10 +2170,12 @@ namespace rtm
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * s1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_mul_add(vector4d_arg0 v0, double s1, vector4d_arg2 v2) RTM_NO_EXCEPT
 	{
-#if defined(RTM_NEON64_INTRINSICS)
+#if defined(RTM_AVX_TYPES) && defined(RTM_FMA_INTRINSICS)
+		return _mm256_fmadd_pd(v0, _mm256_set1_pd(s1), v2);
+#elif defined(RTM_NEON64_INTRINSICS)
 		const float64x2_t s1_xx = vdupq_n_f64(s1);
 		return vector4d{ vfmaq_f64(v2.xy, v0.xy, s1_xx), vfmaq_f64(v2.zw, v0.zw, s1_xx) };
-#elif defined(RTM_FMA_INTRINSICS)
+#elif defined(RTM_FMA_INTRINSICS) && !defined(RTM_AVX_TYPES)
 		const __m128d s1_xx = _mm_set1_pd(s1);
 		return vector4d{ _mm_fmadd_pd(v0.xy, s1_xx, v2.xy), _mm_fmadd_pd(v0.zw, s1_xx, v2.zw) };
 #else
@@ -1972,7 +2187,9 @@ namespace rtm
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * s1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_mul_add(vector4d_arg0 v0, scalard_arg2 s1, vector4d_arg2 v2) RTM_NO_EXCEPT
 	{
-#if defined(RTM_FMA_INTRINSICS)
+#if defined(RTM_AVX_TYPES) && defined(RTM_FMA_INTRINSICS)
+		return _mm256_fmadd_pd(v0, vector_set(s1), v2);
+#elif defined(RTM_FMA_INTRINSICS) && !defined(RTM_AVX_TYPES)
 		const __m128d s1_xx = _mm_shuffle_pd(s1.value, s1.value, _MM_SHUFFLE2(0, 0));
 		return vector4d{ _mm_fmadd_pd(v0.xy, s1_xx, v2.xy), _mm_fmadd_pd(v0.zw, s1_xx, v2.zw) };
 #else
@@ -1985,9 +2202,11 @@ namespace rtm
 	/// This is mathematically equivalent to: v2 - (v0 * v1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_neg_mul_sub(vector4d_arg0 v0, vector4d_arg1 v1, vector4d_arg2 v2) RTM_NO_EXCEPT
 	{
-#if defined(RTM_NEON64_INTRINSICS)
+#if defined(RTM_AVX_TYPES) && defined(RTM_FMA_INTRINSICS)
+		return _mm256_fnmadd_pd(v0, v1, v2);
+#elif defined(RTM_NEON64_INTRINSICS)
 		return vector4d{ vfmsq_f64(v2.xy, v0.xy, v1.xy), vfmsq_f64(v2.zw, v0.zw, v1.zw) };
-#elif defined(RTM_FMA_INTRINSICS)
+#elif defined(RTM_FMA_INTRINSICS) && !defined(RTM_AVX_TYPES)
 		return vector4d{ _mm_fnmadd_pd(v0.xy, v1.xy, v2.xy), _mm_fnmadd_pd(v0.zw, v1.zw, v2.zw) };
 #else
 		return vector_sub(v2, vector_mul(v0, v1));
@@ -1998,10 +2217,12 @@ namespace rtm
 	/// This is mathematically equivalent to: v2 - (v0 * s1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_neg_mul_sub(vector4d_arg0 v0, double s1, vector4d_arg2 v2) RTM_NO_EXCEPT
 	{
-#if defined(RTM_NEON64_INTRINSICS)
+#if defined(RTM_AVX_TYPES) && defined(RTM_FMA_INTRINSICS)
+		return _mm256_fnmadd_pd(v0, _mm256_set1_pd(s1), v2);
+#elif defined(RTM_NEON64_INTRINSICS)
 		const float64x2_t s1_xx = vdupq_n_f64(s1);
 		return vector4d{ vfmsq_f64(v2.xy, v0.xy, s1_xx), vfmsq_f64(v2.zw, v0.zw, s1_xx) };
-#elif defined(RTM_FMA_INTRINSICS)
+#elif defined(RTM_FMA_INTRINSICS) && !defined(RTM_AVX_TYPES)
 		const __m128d s1_xx = _mm_set1_pd(s1);
 		return vector4d{ _mm_fnmadd_pd(v0.xy, s1_xx, v2.xy), _mm_fnmadd_pd(v0.zw, s1_xx, v2.zw) };
 #else
@@ -2014,7 +2235,9 @@ namespace rtm
 	/// This is mathematically equivalent to: v2 - (v0 * s1)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_neg_mul_sub(vector4d_arg0 v0, scalard_arg2 s1, vector4d_arg2 v2) RTM_NO_EXCEPT
 	{
-#if defined(RTM_FMA_INTRINSICS)
+#if defined(RTM_AVX_TYPES) && defined(RTM_FMA_INTRINSICS)
+		return _mm256_fnmadd_pd(v0, vector_set(s1), v2);
+#elif defined(RTM_FMA_INTRINSICS) && !defined(RTM_AVX_TYPES)
 		const __m128d s1_xx = _mm_shuffle_pd(s1.value, s1.value, _MM_SHUFFLE2(0, 0));
 		return vector4d{ _mm_fnmadd_pd(v0.xy, s1_xx, v2.xy), _mm_fnmadd_pd(v0.zw, s1_xx, v2.zw) };
 #else
@@ -2072,7 +2295,9 @@ namespace rtm
 	/// Returns per component ~0 if equal, otherwise 0: lhs == rhs ? ~0 : 0
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4d RTM_SIMD_CALL vector_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_cmp_pd(lhs, rhs, _CMP_EQ_OQ);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_lt_pd = _mm_cmpeq_pd(lhs.xy, rhs.xy);
 		__m128d zw_lt_pd = _mm_cmpeq_pd(lhs.zw, rhs.zw);
 		return mask4d{ xy_lt_pd, zw_lt_pd };
@@ -2088,7 +2313,9 @@ namespace rtm
 	/// Returns per component ~0 if not equal, otherwise 0: lhs != rhs ? ~0 : 0
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4d RTM_SIMD_CALL vector_not_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_cmp_pd(lhs, rhs, _CMP_NEQ_UQ);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_lt_pd = _mm_cmpneq_pd(lhs.xy, rhs.xy);
 		__m128d zw_lt_pd = _mm_cmpneq_pd(lhs.zw, rhs.zw);
 		return mask4d{ xy_lt_pd, zw_lt_pd };
@@ -2112,7 +2339,9 @@ namespace rtm
 	/// Returns per component ~0 if less than, otherwise 0: lhs < rhs ? ~0 : 0
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4d RTM_SIMD_CALL vector_less_than(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_cmp_pd(lhs, rhs, _CMP_LT_OQ);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_lt_pd = _mm_cmplt_pd(lhs.xy, rhs.xy);
 		__m128d zw_lt_pd = _mm_cmplt_pd(lhs.zw, rhs.zw);
 		return mask4d{xy_lt_pd, zw_lt_pd};
@@ -2128,7 +2357,9 @@ namespace rtm
 	/// Returns per component ~0 if less equal, otherwise 0: lhs <= rhs ? ~0 : 0
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4d RTM_SIMD_CALL vector_less_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_cmp_pd(lhs, rhs, _CMP_LE_OQ);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_lt_pd = _mm_cmple_pd(lhs.xy, rhs.xy);
 		__m128d zw_lt_pd = _mm_cmple_pd(lhs.zw, rhs.zw);
 		return mask4d{ xy_lt_pd, zw_lt_pd };
@@ -2144,7 +2375,9 @@ namespace rtm
 	/// Returns per component ~0 if greater than, otherwise 0: lhs > rhs ? ~0 : 0
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4d RTM_SIMD_CALL vector_greater_than(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_cmp_pd(lhs, rhs, _CMP_GT_OQ);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpgt_pd(lhs.xy, rhs.xy);
 		__m128d zw_ge_pd = _mm_cmpgt_pd(lhs.zw, rhs.zw);
 		return mask4d{ xy_ge_pd, zw_ge_pd };
@@ -2160,7 +2393,9 @@ namespace rtm
 	/// Returns per component ~0 if greater equal, otherwise 0: lhs >= rhs ? ~0 : 0
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4d RTM_SIMD_CALL vector_greater_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_cmp_pd(lhs, rhs, _CMP_GE_OQ);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpge_pd(lhs.xy, rhs.xy);
 		__m128d zw_ge_pd = _mm_cmpge_pd(lhs.zw, rhs.zw);
 		return mask4d{ xy_ge_pd, zw_ge_pd };
@@ -2176,7 +2411,9 @@ namespace rtm
 	/// Returns true if all 4 components are less than, otherwise false: all(lhs.xyzw < rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_less_than(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LT_OQ)) == 0xF;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_lt_pd = _mm_cmplt_pd(lhs.xy, rhs.xy);
 		__m128d zw_lt_pd = _mm_cmplt_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_lt_pd) & _mm_movemask_pd(zw_lt_pd)) == 3;
@@ -2192,7 +2429,9 @@ namespace rtm
 	/// Returns true if all [xy] components are less than, otherwise false: all(lhs.xy < rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_less_than2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LT_OQ)) & 0x3) == 0x3;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_lt_pd = _mm_cmplt_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_lt_pd) == 3;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2207,7 +2446,9 @@ namespace rtm
 	/// Returns true if all [xyz] components are less than, otherwise false: all(lhs.xyz < rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_less_than3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LT_OQ)) & 0x7) == 0x7;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_lt_pd = _mm_cmplt_pd(lhs.xy, rhs.xy);
 		__m128d zw_lt_pd = _mm_cmplt_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_lt_pd) == 3 && (_mm_movemask_pd(zw_lt_pd) & 1) == 1;
@@ -2223,7 +2464,9 @@ namespace rtm
 	/// Returns true if any 4 components are less than, otherwise false: any(lhs.xyzw < rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_less_than(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LT_OQ)) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_lt_pd = _mm_cmplt_pd(lhs.xy, rhs.xy);
 		__m128d zw_lt_pd = _mm_cmplt_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_lt_pd) | _mm_movemask_pd(zw_lt_pd)) != 0;
@@ -2239,7 +2482,9 @@ namespace rtm
 	/// Returns true if any [xy] components are less than, otherwise false: any(lhs.xy < rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_less_than2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LT_OQ)) & 0x3) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_lt_pd = _mm_cmplt_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_lt_pd) != 0;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2254,7 +2499,9 @@ namespace rtm
 	/// Returns true if any [xyz] components are less than, otherwise false: any(lhs.xyz < rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_less_than3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LT_OQ)) & 0x7) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_lt_pd = _mm_cmplt_pd(lhs.xy, rhs.xy);
 		__m128d zw_lt_pd = _mm_cmplt_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_lt_pd) != 0 || (_mm_movemask_pd(zw_lt_pd) & 0x1) != 0;
@@ -2270,7 +2517,9 @@ namespace rtm
 	/// Returns true if all 4 components are less equal, otherwise false: all(lhs.xyzw <= rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_less_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LE_OQ)) == 0xF;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_le_pd = _mm_cmple_pd(lhs.xy, rhs.xy);
 		__m128d zw_le_pd = _mm_cmple_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_le_pd) & _mm_movemask_pd(zw_le_pd)) == 3;
@@ -2286,7 +2535,9 @@ namespace rtm
 	/// Returns true if all [xy] components are less equal, otherwise false: all(lhs.xy <= rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_less_equal2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LE_OQ)) & 0x3) == 0x3;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_le_pd = _mm_cmple_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_le_pd) == 3;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2301,7 +2552,9 @@ namespace rtm
 	/// Returns true if all [xyz] components are less equal, otherwise false: all(lhs.xyz <= rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_less_equal3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LE_OQ)) & 0x7) == 0x7;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_le_pd = _mm_cmple_pd(lhs.xy, rhs.xy);
 		__m128d zw_le_pd = _mm_cmple_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_le_pd) == 3 && (_mm_movemask_pd(zw_le_pd) & 1) != 0;
@@ -2317,7 +2570,9 @@ namespace rtm
 	/// Returns true if any 4 components are less equal, otherwise false: any(lhs.xyzw <= rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_less_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LE_OQ)) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_le_pd = _mm_cmple_pd(lhs.xy, rhs.xy);
 		__m128d zw_le_pd = _mm_cmple_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_le_pd) | _mm_movemask_pd(zw_le_pd)) != 0;
@@ -2333,7 +2588,9 @@ namespace rtm
 	/// Returns true if any [xy] components are less equal, otherwise false: any(lhs.xy <= rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_less_equal2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LE_OQ)) & 0x3) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_le_pd = _mm_cmple_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_le_pd) != 0;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2348,7 +2605,9 @@ namespace rtm
 	/// Returns true if any [xyz] components are less equal, otherwise false: any(lhs.xyz <= rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_less_equal3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_LE_OQ)) & 0x7) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_le_pd = _mm_cmple_pd(lhs.xy, rhs.xy);
 		__m128d zw_le_pd = _mm_cmple_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_le_pd) != 0 || (_mm_movemask_pd(zw_le_pd) & 1) != 0;
@@ -2364,7 +2623,9 @@ namespace rtm
 	/// Returns true if all 4 components are greater than, otherwise false: all(lhs.xyzw > rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_greater_than(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GT_OQ)) == 0xF;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpgt_pd(lhs.xy, rhs.xy);
 		__m128d zw_ge_pd = _mm_cmpgt_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_ge_pd) & _mm_movemask_pd(zw_ge_pd)) == 3;
@@ -2380,7 +2641,9 @@ namespace rtm
 	/// Returns true if all [xy] components are greater than, otherwise false: all(lhs.xy > rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_greater_than2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GT_OQ)) & 0x3) == 0x3;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpgt_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_ge_pd) == 3;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2395,7 +2658,9 @@ namespace rtm
 	/// Returns true if all [xyz] components are greater than, otherwise false: all(lhs.xyz > rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_greater_than3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GT_OQ)) & 0x7) == 0x7;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpgt_pd(lhs.xy, rhs.xy);
 		__m128d zw_ge_pd = _mm_cmpgt_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_ge_pd) == 3 && (_mm_movemask_pd(zw_ge_pd) & 1) != 0;
@@ -2411,7 +2676,9 @@ namespace rtm
 	/// Returns true if any 4 components are greater than, otherwise false: any(lhs.xyzw > rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_greater_than(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GT_OQ)) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpgt_pd(lhs.xy, rhs.xy);
 		__m128d zw_ge_pd = _mm_cmpgt_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_ge_pd) | _mm_movemask_pd(zw_ge_pd)) != 0;
@@ -2427,7 +2694,9 @@ namespace rtm
 	/// Returns true if any [xy] components are greater than, otherwise false: any(lhs.xy > rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_greater_than2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GT_OQ)) & 0x3) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpgt_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_ge_pd) != 0;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2442,7 +2711,9 @@ namespace rtm
 	/// Returns true if any [xyz] components are greater than, otherwise false: any(lhs.xyz > rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_greater_than3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GT_OQ)) & 0x7) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpgt_pd(lhs.xy, rhs.xy);
 		__m128d zw_ge_pd = _mm_cmpgt_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_ge_pd) != 0 || (_mm_movemask_pd(zw_ge_pd) & 1) != 0;
@@ -2458,7 +2729,9 @@ namespace rtm
 	/// Returns true if all 4 components are greater equal, otherwise false: all(lhs.xyzw >= rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_greater_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GE_OQ)) == 0xF;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpge_pd(lhs.xy, rhs.xy);
 		__m128d zw_ge_pd = _mm_cmpge_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_ge_pd) & _mm_movemask_pd(zw_ge_pd)) == 3;
@@ -2474,7 +2747,9 @@ namespace rtm
 	/// Returns true if all [xy] components are greater equal, otherwise false: all(lhs.xy >= rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_greater_equal2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GE_OQ)) & 0x3) == 0x3;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpge_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_ge_pd) == 3;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2489,7 +2764,9 @@ namespace rtm
 	/// Returns true if all [xyz] components are greater equal, otherwise false: all(lhs.xyz >= rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_greater_equal3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GE_OQ)) & 0x7) == 0x7;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpge_pd(lhs.xy, rhs.xy);
 		__m128d zw_ge_pd = _mm_cmpge_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_ge_pd) == 3 && (_mm_movemask_pd(zw_ge_pd) & 1) != 0;
@@ -2505,7 +2782,9 @@ namespace rtm
 	/// Returns true if any 4 components are greater equal, otherwise false: any(lhs.xyzw >= rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_greater_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GE_OQ)) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpge_pd(lhs.xy, rhs.xy);
 		__m128d zw_ge_pd = _mm_cmpge_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_ge_pd) | _mm_movemask_pd(zw_ge_pd)) != 0;
@@ -2521,7 +2800,9 @@ namespace rtm
 	/// Returns true if any [xy] components are greater equal, otherwise false: any(lhs.xy >= rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_greater_equal2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GE_OQ)) & 0x3) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpge_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_ge_pd) != 0;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2536,7 +2817,9 @@ namespace rtm
 	/// Returns true if any [xyz] components are greater equal, otherwise false: any(lhs.xyz >= rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_greater_equal3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_GE_OQ)) & 0x7) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_ge_pd = _mm_cmpge_pd(lhs.xy, rhs.xy);
 		__m128d zw_ge_pd = _mm_cmpge_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_ge_pd) != 0 || (_mm_movemask_pd(zw_ge_pd) & 1) != 0;
@@ -2552,7 +2835,9 @@ namespace rtm
 	/// Returns true if all [xyzw] components are equal, otherwise false: all(lhs.xyzw == rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_EQ_OQ)) == 0xF;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpeq_pd(lhs.xy, rhs.xy);
 		__m128d zw_eq_pd = _mm_cmpeq_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_eq_pd) & _mm_movemask_pd(zw_eq_pd)) == 3;
@@ -2568,7 +2853,9 @@ namespace rtm
 	/// Returns true if all [xy] components are equal, otherwise false: all(lhs.xy == rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_equal2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_EQ_OQ)) & 0x3) == 0x3;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpeq_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_eq_pd) == 3;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2583,7 +2870,9 @@ namespace rtm
 	/// Returns true if all [xyz] components are equal, otherwise false: all(lhs.xyz == rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_equal3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_EQ_OQ)) & 0x7) == 0x7;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpeq_pd(lhs.xy, rhs.xy);
 		__m128d zw_eq_pd = _mm_cmpeq_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_eq_pd) == 3 && (_mm_movemask_pd(zw_eq_pd) & 1) != 0;
@@ -2599,7 +2888,9 @@ namespace rtm
 	/// Returns true if any [xyzw] components are equal, otherwise false: any(lhs.xyzw == rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_EQ_OQ)) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpeq_pd(lhs.xy, rhs.xy);
 		__m128d zw_eq_pd = _mm_cmpeq_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_eq_pd) | _mm_movemask_pd(zw_eq_pd)) != 0;
@@ -2615,7 +2906,9 @@ namespace rtm
 	/// Returns true if any [xy] components are equal, otherwise false: any(lhs.xy == rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_equal2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_EQ_OQ)) & 0x3) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpeq_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_eq_pd) != 0;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2630,7 +2923,9 @@ namespace rtm
 	/// Returns true if any [xyz] components are equal, otherwise false: any(lhs.xyz == rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_equal3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_EQ_OQ)) & 0x7) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpeq_pd(lhs.xy, rhs.xy);
 		__m128d zw_eq_pd = _mm_cmpeq_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_eq_pd) != 0 || (_mm_movemask_pd(zw_eq_pd) & 1) != 0;
@@ -2646,7 +2941,9 @@ namespace rtm
 	/// Returns true if all [xyzw] components are not equal, otherwise false: all(lhs.xyzw != rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_not_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_NEQ_UQ)) == 0xF;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpneq_pd(lhs.xy, rhs.xy);
 		__m128d zw_eq_pd = _mm_cmpneq_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_eq_pd) & _mm_movemask_pd(zw_eq_pd)) == 3;
@@ -2664,7 +2961,9 @@ namespace rtm
 	/// Returns true if all [xy] components are not equal, otherwise false: all(lhs.xy != rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_not_equal2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_NEQ_UQ)) & 0x3) == 0x3;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpneq_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_eq_pd) == 3;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2681,7 +2980,9 @@ namespace rtm
 	/// Returns true if all [xyz] components are not equal, otherwise false: all(lhs.xyz != rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_all_not_equal3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_NEQ_UQ)) & 0x7) == 0x7;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpneq_pd(lhs.xy, rhs.xy);
 		__m128d zw_eq_pd = _mm_cmpneq_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_eq_pd) == 3 && (_mm_movemask_pd(zw_eq_pd) & 1) != 0;
@@ -2699,7 +3000,9 @@ namespace rtm
 	/// Returns true if any [xyzw] components are not equal, otherwise false: any(lhs.xyzw != rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_not_equal(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_NEQ_UQ)) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpneq_pd(lhs.xy, rhs.xy);
 		__m128d zw_eq_pd = _mm_cmpneq_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_eq_pd) | _mm_movemask_pd(zw_eq_pd)) != 0;
@@ -2717,7 +3020,9 @@ namespace rtm
 	/// Returns true if any [xy] components are not equal, otherwise false: any(lhs.xy != rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_not_equal2(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_NEQ_UQ)) & 0x3) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpneq_pd(lhs.xy, rhs.xy);
 		return _mm_movemask_pd(xy_eq_pd) != 0;
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -2734,7 +3039,9 @@ namespace rtm
 	/// Returns true if any [xyz] components are not equal, otherwise false: any(lhs.xyz != rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_any_not_equal3(vector4d_arg0 lhs, vector4d_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_cmp_pd(lhs, rhs, _CMP_NEQ_UQ)) & 0x7) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpneq_pd(lhs.xy, rhs.xy);
 		__m128d zw_eq_pd = _mm_cmpneq_pd(lhs.zw, rhs.zw);
 		return _mm_movemask_pd(xy_eq_pd) != 0 || (_mm_movemask_pd(zw_eq_pd) & 1) != 0;
@@ -2788,7 +3095,12 @@ namespace rtm
 	/// Returns per component ~0 if input is finite, otherwise 0: finite(input) ? ~0 : 0
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4d RTM_SIMD_CALL vector_finite(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m256d abs_mask = _mm256_castsi256_pd(_mm256_set1_epi64x(0x7FFFFFFFFFFFFFFFULL));
+		const __m256d abs_input = _mm256_and_pd(input, abs_mask);
+		const __m256d infinity = _mm256_set1_pd(std::numeric_limits<double>::infinity());
+		return _mm256_cmp_pd(abs_input, infinity, _CMP_LT_OQ);
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128i abs_mask = _mm_set_epi64x(0x7FFFFFFFFFFFFFFFULL, 0x7FFFFFFFFFFFFFFFULL);
 		__m128d abs_input_xy = _mm_and_pd(input.xy, _mm_castsi128_pd(abs_mask));
 		__m128d abs_input_zw = _mm_and_pd(input.zw, _mm_castsi128_pd(abs_mask));
@@ -2824,7 +3136,9 @@ namespace rtm
 	/// Returns true if all 4 components are finite (not NaN/Inf), otherwise false: all(finite(input))
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_is_finite(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(vector_finite(input)) == 0xF;
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128i abs_mask = _mm_set_epi64x(0x7FFFFFFFFFFFFFFFULL, 0x7FFFFFFFFFFFFFFFULL);
 		__m128d abs_input_xy = _mm_and_pd(input.xy, _mm_castsi128_pd(abs_mask));
 		__m128d abs_input_zw = _mm_and_pd(input.zw, _mm_castsi128_pd(abs_mask));
@@ -2856,7 +3170,9 @@ namespace rtm
 	/// Returns true if all [xy] components are finite (not NaN/Inf), otherwise false: all(finite(input))
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_is_finite2(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(vector_finite(input)) & 0x3) == 0x3;
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128i abs_mask = _mm_set_epi64x(0x7FFFFFFFFFFFFFFFULL, 0x7FFFFFFFFFFFFFFFULL);
 		__m128d abs_input_xy = _mm_and_pd(input.xy, _mm_castsi128_pd(abs_mask));
 
@@ -2883,7 +3199,9 @@ namespace rtm
 	/// Returns true if all [xyz] components are finite (not NaN/Inf), otherwise false: all(finite(input))
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL vector_is_finite3(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(vector_finite(input)) & 0x7) == 0x7;
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128i abs_mask = _mm_set_epi64x(0x7FFFFFFFFFFFFFFFULL, 0x7FFFFFFFFFFFFFFFULL);
 		__m128d abs_input_xy = _mm_and_pd(input.xy, _mm_castsi128_pd(abs_mask));
 		__m128d abs_input_zw = _mm_and_pd(input.zw, _mm_castsi128_pd(abs_mask));
@@ -2924,7 +3242,9 @@ namespace rtm
 	/// Per component selection depending on the mask: mask != 0 ? if_true : if_false
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_select(mask4d_arg0 mask, vector4d_arg1 if_true, vector4d_arg2 if_false) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_blendv_pd(if_false, if_true, mask);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy = RTM_VECTOR2D_SELECT(mask.xy, if_true.xy, if_false.xy);
 		__m128d zw = RTM_VECTOR2D_SELECT(mask.zw, if_true.zw, if_false.zw);
 		return vector4d{ xy, zw };
@@ -2940,6 +3260,45 @@ namespace rtm
 		return vector4d{ rtm_impl::select(mask.x, if_true.x, if_false.x), rtm_impl::select(mask.y, if_true.y, if_false.y), rtm_impl::select(mask.z, if_true.z, if_false.z), rtm_impl::select(mask.w, if_true.w, if_false.w) };
 #endif
 	}
+
+#if defined(RTM_AVX_TYPES)
+	namespace rtm_impl
+	{
+		// Returns the 128-bit half that holds the mix4 component: in0_xy, in0_zw, in1_xy, or in1_zw.
+		template<mix4 component>
+		RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE __m128d RTM_SIMD_CALL vector_mix_get_pair_pd(__m128d in0_xy, __m128d in0_zw, __m128d in1_xy, __m128d in1_zw) RTM_NO_EXCEPT
+		{
+			if (static_condition<component == mix4::x || component == mix4::y>::test())
+				return in0_xy;
+			else if (static_condition<component == mix4::z || component == mix4::w>::test())
+				return in0_zw;
+			else if (static_condition<component == mix4::a || component == mix4::b>::test())
+				return in1_xy;
+			else
+				return in1_zw;
+		}
+
+		// Builds one 128-bit pair of lanes for vector_mix on AVX.
+		template<mix4 c0, mix4 c1>
+		RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE __m128d RTM_SIMD_CALL vector_mix_pair_pd(__m128d in0_xy, __m128d in0_zw, __m128d in1_xy, __m128d in1_zw) RTM_NO_EXCEPT
+		{
+			if (static_condition<c0 == mix4::x && c1 == mix4::y>::test())
+				return in0_xy;
+			else if (static_condition<c0 == mix4::z && c1 == mix4::w>::test())
+				return in0_zw;
+			else if (static_condition<c0 == mix4::a && c1 == mix4::b>::test())
+				return in1_xy;
+			else if (static_condition<c0 == mix4::c && c1 == mix4::d>::test())
+				return in1_zw;
+			else
+			{
+				const __m128d src0 = vector_mix_get_pair_pd<c0>(in0_xy, in0_zw, in1_xy, in1_zw);
+				const __m128d src1 = vector_mix_get_pair_pd<c1>(in0_xy, in0_zw, in1_xy, in1_zw);
+				return _mm_shuffle_pd(src0, src1, _MM_SHUFFLE2(int(c1) % 2, int(c0) % 2));
+			}
+		}
+	}
+#endif
 
 #if defined(RTM_SSE4_INTRINSICS)
 	namespace rtm_impl
@@ -2999,7 +3358,75 @@ namespace rtm
 		if (rtm_impl::static_condition<comp0 == mix4::a && comp1 == mix4::b && comp2 == mix4::c && comp3 == mix4::d>::test())
 			return input1;
 
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		// All 4 lanes from input0
+		if (rtm_impl::static_condition<rtm_impl::is_mix_xyzw(comp0) && rtm_impl::is_mix_xyzw(comp1) && rtm_impl::is_mix_xyzw(comp2) && rtm_impl::is_mix_xyzw(comp3)>::test())
+		{
+			// In-lane permute: [comp0, comp1] in [xy] and [comp2, comp3] in [zw]
+			if (rtm_impl::static_condition<(comp0 == mix4::x || comp0 == mix4::y) && (comp1 == mix4::x || comp1 == mix4::y) && (comp2 == mix4::z || comp2 == mix4::w) && (comp3 == mix4::z || comp3 == mix4::w)>::test())
+			{
+				constexpr int mask = (int(comp0) & 1) | ((int(comp1) & 1) << 1) | ((int(comp2) & 1) << 2) | ((int(comp3) & 1) << 3);
+				return _mm256_permute_pd(input0, mask);
+			}
+	#if defined(RTM_AVX2_INTRINSICS)
+			return _mm256_permute4x64_pd(input0, _MM_SHUFFLE(int(comp3) & 3, int(comp2) & 3, int(comp1) & 3, int(comp0) & 3));
+	#endif
+		}
+
+		// All 4 lanes from input1
+		if (rtm_impl::static_condition<rtm_impl::is_mix_abcd(comp0) && rtm_impl::is_mix_abcd(comp1) && rtm_impl::is_mix_abcd(comp2) && rtm_impl::is_mix_abcd(comp3)>::test())
+		{
+			// In-lane permute: [comp0, comp1] in [ab] and [comp2, comp3] in [cd]
+			if (rtm_impl::static_condition<(comp0 == mix4::a || comp0 == mix4::b) && (comp1 == mix4::a || comp1 == mix4::b) && (comp2 == mix4::c || comp2 == mix4::d) && (comp3 == mix4::c || comp3 == mix4::d)>::test())
+			{
+				constexpr int mask = (int(comp0) & 1) | ((int(comp1) & 1) << 1) | ((int(comp2) & 1) << 2) | ((int(comp3) & 1) << 3);
+				return _mm256_permute_pd(input1, mask);
+			}
+	#if defined(RTM_AVX2_INTRINSICS)
+			return _mm256_permute4x64_pd(input1, _MM_SHUFFLE(int(comp3) & 3, int(comp2) & 3, int(comp1) & 3, int(comp0) & 3));
+	#endif
+		}
+
+		// Blend without lane movement: each lane keeps its index
+		if (rtm_impl::static_condition<(comp0 == mix4::x || comp0 == mix4::a) && (comp1 == mix4::y || comp1 == mix4::b) && (comp2 == mix4::z || comp2 == mix4::c) && (comp3 == mix4::w || comp3 == mix4::d)>::test())
+		{
+			constexpr int mask = (comp0 == mix4::a ? 1 : 0) | (comp1 == mix4::b ? 2 : 0) | (comp2 == mix4::c ? 4 : 0) | (comp3 == mix4::d ? 8 : 0);
+			return _mm256_blend_pd(input0, input1, mask);
+		}
+
+		// In-lane shuffle: input0 in [x, z] positions and input1 in [y, w] positions
+		if (rtm_impl::static_condition<(comp0 == mix4::x || comp0 == mix4::y) && (comp1 == mix4::a || comp1 == mix4::b) && (comp2 == mix4::z || comp2 == mix4::w) && (comp3 == mix4::c || comp3 == mix4::d)>::test())
+		{
+			constexpr int mask = (int(comp0) & 1) | ((int(comp1) & 1) << 1) | ((int(comp2) & 1) << 2) | ((int(comp3) & 1) << 3);
+			return _mm256_shuffle_pd(input0, input1, mask);
+		}
+
+		// In-lane shuffle: input1 in [x, z] positions and input0 in [y, w] positions
+		if (rtm_impl::static_condition<(comp0 == mix4::a || comp0 == mix4::b) && (comp1 == mix4::x || comp1 == mix4::y) && (comp2 == mix4::c || comp2 == mix4::d) && (comp3 == mix4::z || comp3 == mix4::w)>::test())
+		{
+			constexpr int mask = (int(comp0) & 1) | ((int(comp1) & 1) << 1) | ((int(comp2) & 1) << 2) | ((int(comp3) & 1) << 3);
+			return _mm256_shuffle_pd(input1, input0, mask);
+		}
+
+		// 128-bit lane permute: each half is an intact [xy], [zw], [ab], or [cd] pair
+		if (rtm_impl::static_condition<
+			((comp0 == mix4::x && comp1 == mix4::y) || (comp0 == mix4::z && comp1 == mix4::w) || (comp0 == mix4::a && comp1 == mix4::b) || (comp0 == mix4::c && comp1 == mix4::d)) &&
+			((comp2 == mix4::x && comp3 == mix4::y) || (comp2 == mix4::z && comp3 == mix4::w) || (comp2 == mix4::a && comp3 == mix4::b) || (comp2 == mix4::c && comp3 == mix4::d))>::test())
+		{
+			constexpr int lo = (comp0 == mix4::x) ? 0 : (comp0 == mix4::z) ? 1 : (comp0 == mix4::a) ? 2 : 3;
+			constexpr int hi = (comp2 == mix4::x) ? 0 : (comp2 == mix4::z) ? 1 : (comp2 == mix4::a) ? 2 : 3;
+			return _mm256_permute2f128_pd(input0, input1, lo | (hi << 4));
+		}
+
+		// General fallback: build each 128-bit half and combine
+		const __m128d in0_xy = _mm256_castpd256_pd128(input0);
+		const __m128d in0_zw = _mm256_extractf128_pd(input0, 1);
+		const __m128d in1_xy = _mm256_castpd256_pd128(input1);
+		const __m128d in1_zw = _mm256_extractf128_pd(input1, 1);
+		const __m128d result_xy = rtm_impl::vector_mix_pair_pd<comp0, comp1>(in0_xy, in0_zw, in1_xy, in1_zw);
+		const __m128d result_zw = rtm_impl::vector_mix_pair_pd<comp2, comp3>(in0_xy, in0_zw, in1_xy, in1_zw);
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(result_xy), result_zw, 1);
+#elif defined(RTM_SSE2_INTRINSICS)
 		// We do the same treatment for each half of the result pair
 
 		__m128d result_xy;
@@ -3690,7 +4117,14 @@ namespace rtm
 	/// Replicates the [x] component in all components.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_dup_x(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		return _mm256_permute4x64_pd(input, _MM_SHUFFLE(0, 0, 0, 0));
+	#else
+		const __m256d xxxx_zzzz = _mm256_movedup_pd(input);
+		return _mm256_permute2f128_pd(xxxx_zzzz, xxxx_zzzz, 0x00);
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d value = _mm_shuffle_pd(input.xy, input.xy, _MM_SHUFFLE2(0, 0));
 		return vector4d{ value, value };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -3707,7 +4141,14 @@ namespace rtm
 	/// Replicates the [y] component in all components.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_dup_y(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		return _mm256_permute4x64_pd(input, _MM_SHUFFLE(1, 1, 1, 1));
+	#else
+		const __m256d yyyy_wwww = _mm256_unpackhi_pd(input, input);
+		return _mm256_permute2f128_pd(yyyy_wwww, yyyy_wwww, 0x00);
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d value = _mm_shuffle_pd(input.xy, input.xy, _MM_SHUFFLE2(1, 1));
 		return vector4d{ value, value };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -3724,7 +4165,14 @@ namespace rtm
 	/// Replicates the [z] component in all components.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_dup_z(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		return _mm256_permute4x64_pd(input, _MM_SHUFFLE(2, 2, 2, 2));
+	#else
+		const __m256d xxxx_zzzz = _mm256_movedup_pd(input);
+		return _mm256_permute2f128_pd(xxxx_zzzz, xxxx_zzzz, 0x11);
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d value = _mm_shuffle_pd(input.zw, input.zw, _MM_SHUFFLE2(0, 0));
 		return vector4d{ value, value };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -3741,7 +4189,14 @@ namespace rtm
 	/// Replicates the [w] component in all components.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_dup_w(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		return _mm256_permute4x64_pd(input, _MM_SHUFFLE(3, 3, 3, 3));
+	#else
+		const __m256d yyyy_wwww = _mm256_unpackhi_pd(input, input);
+		return _mm256_permute2f128_pd(yyyy_wwww, yyyy_wwww, 0x11);
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d value = _mm_shuffle_pd(input.zw, input.zw, _MM_SHUFFLE2(1, 1));
 		return vector4d{ value, value };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -3766,7 +4221,9 @@ namespace rtm
 	/// Per component logical AND between the inputs: input0 & input1
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline vector4d RTM_SIMD_CALL vector_and(vector4d_arg0 input0, vector4d_arg1 input1) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_and_pd(input0, input1);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy = _mm_and_pd(input0.xy, input1.xy);
 		__m128d zw = _mm_and_pd(input0.zw, input1.zw);
 		return vector4d{ xy, zw };
@@ -3797,7 +4254,9 @@ namespace rtm
 	/// Per component logical OR between the inputs: input0 | input1
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline vector4d RTM_SIMD_CALL vector_or(vector4d_arg0 input0, vector4d_arg1 input1) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_or_pd(input0, input1);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy = _mm_or_pd(input0.xy, input1.xy);
 		__m128d zw = _mm_or_pd(input0.zw, input1.zw);
 		return vector4d{ xy, zw };
@@ -3828,7 +4287,9 @@ namespace rtm
 	/// Per component logical XOR between the inputs: input0 ^ input1
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline vector4d RTM_SIMD_CALL vector_xor(vector4d_arg0 input0, vector4d_arg1 input1) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_xor_pd(input0, input1);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy = _mm_xor_pd(input0.xy, input1.xy);
 		__m128d zw = _mm_xor_pd(input0.zw, input1.zw);
 		return vector4d{ xy, zw };
@@ -3868,7 +4329,14 @@ namespace rtm
 	/// Returns per component the sign of the input vector: input >= 0.0 ? 1.0 : -1.0
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_sign(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		// -0.0 is positive and NaN is not. We set the sign bit of 1.0 when the input is not positive.
+		const __m256d signs = _mm256_set1_pd(-0.0);
+		const __m256d one = _mm256_set1_pd(1.0);
+		const __m256d zero = _mm256_setzero_pd();
+		const __m256d is_positive = _mm256_cmp_pd(input, zero, _CMP_GE_OQ);
+		return _mm256_or_pd(_mm256_andnot_pd(is_positive, signs), one);
+#elif defined(RTM_SSE2_INTRINSICS)
 		// -0.0 is positive and NaN is not. We set the sign bit of 1.0 when the input is not positive.
 		const __m128d signs = _mm_set1_pd(-0.0);
 		const __m128d one = _mm_set1_pd(1.0);
@@ -3893,7 +4361,12 @@ namespace rtm
 	/// Returns per component the input with the sign of the control value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_copy_sign(vector4d_arg0 input, vector4d_arg1 control_sign) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m256d sign_bit = _mm256_set1_pd(-0.0);
+		const __m256d signs = _mm256_and_pd(sign_bit, control_sign);
+		const __m256d abs_input = _mm256_andnot_pd(sign_bit, input);
+		return _mm256_or_pd(abs_input, signs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128d sign_bit = _mm_set1_pd(-0.0);
 		__m128d signs_xy = _mm_and_pd(sign_bit, control_sign.xy);
 		__m128d signs_zw = _mm_and_pd(sign_bit, control_sign.zw);
@@ -3936,7 +4409,28 @@ namespace rtm
 		// For example, 0.49999999999999994 + 0.5 rounds to 1.0, and 4503599627370497.0 + 0.5 rounds to 4503599627370498.0.
 		// We calculate the integer part and the fractional part with exact operations instead.
 
-#if defined(RTM_SSE4_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m256d sign_mask = _mm256_set1_pd(-0.0);
+		const __m256d sign = _mm256_and_pd(input, sign_mask);
+
+		// NaN, +- Infinity, and numbers larger or equal to 2^52 remain unchanged
+		// since they have no fractional part.
+		const __m256d integer_part = _mm256_round_pd(input, _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC);
+
+		// If the absolute value of the fractional part is 0.5 or more, we add 1.0 with the sign of the input.
+		// The fractional part is NaN for NaN and infinities, the comparison is false for them.
+		const __m256d half = _mm256_set1_pd(0.5);
+		const __m256d abs_fraction = _mm256_andnot_pd(sign_mask, _mm256_sub_pd(input, integer_part));
+		const __m256d is_fraction_half_or_more = _mm256_cmp_pd(abs_fraction, half, _CMP_GE_OQ);
+
+		// The bias is +- 1.0 with the sign of the input, or 0.0
+		const __m256d one = _mm256_set1_pd(1.0);
+		const __m256d bias = _mm256_and_pd(is_fraction_half_or_more, _mm256_or_pd(sign, one));
+		const __m256d result = _mm256_add_pd(integer_part, bias);
+
+		// Keep the sign of the input as std::round does, thus round(-0.0) = -0.0 and round(-0.3) = -0.0
+		return _mm256_or_pd(result, sign);
+#elif defined(RTM_SSE4_INTRINSICS)
 		const __m128d sign_mask = _mm_set_pd(-0.0, -0.0);
 		__m128d sign_xy = _mm_and_pd(input.xy, sign_mask);
 		__m128d sign_zw = _mm_and_pd(input.zw, sign_mask);
@@ -4043,7 +4537,9 @@ namespace rtm
 	/// vector_round_bankers(-1.2) = -1.0
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_round_bankers(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE4_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_round_pd(input, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
+#elif defined(RTM_SSE4_INTRINSICS)
 		return vector4d{ _mm_round_pd(input.xy, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC), _mm_round_pd(input.zw, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC) };
 #elif defined(RTM_SSE2_INTRINSICS)
 		const __m128i abs_mask = _mm_set_epi64x(0x7FFFFFFFFFFFFFFFULL, 0x7FFFFFFFFFFFFFFFULL);
@@ -4090,7 +4586,11 @@ namespace rtm
 	/// Returns per component the natural exponential of the input: e^input.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline vector4d RTM_SIMD_CALL vector_exp(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS) || defined(RTM_WASM128_INTRINSICS) || defined(RTM_NEON64_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128d xy = rtm_impl::exp_f64x2(_mm256_castpd256_pd128(input));
+		const __m128d zw = rtm_impl::exp_f64x2(_mm256_extractf128_pd(input, 1));
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(xy), zw, 1);
+#elif defined(RTM_SSE2_INTRINSICS) || defined(RTM_WASM128_INTRINSICS) || defined(RTM_NEON64_INTRINSICS)
 		return vector4d{ rtm_impl::exp_f64x2(input.xy), rtm_impl::exp_f64x2(input.zw) };
 #else
 		scalard x = scalar_exp(vector_get_x_as_scalar(input));
@@ -4105,7 +4605,11 @@ namespace rtm
 	/// The result is -inf when the input is zero, and NaN when the input is negative.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline vector4d RTM_SIMD_CALL vector_log(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS) || defined(RTM_WASM128_INTRINSICS) || defined(RTM_NEON64_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128d xy = rtm_impl::log_f64x2(_mm256_castpd256_pd128(input));
+		const __m128d zw = rtm_impl::log_f64x2(_mm256_extractf128_pd(input, 1));
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(xy), zw, 1);
+#elif defined(RTM_SSE2_INTRINSICS) || defined(RTM_WASM128_INTRINSICS) || defined(RTM_NEON64_INTRINSICS)
 		return vector4d{ rtm_impl::log_f64x2(input.xy), rtm_impl::log_f64x2(input.zw) };
 #else
 		scalard x = scalar_log(vector_get_x_as_scalar(input));
@@ -4246,7 +4750,9 @@ namespace rtm
 		scalard y_ = scalar_atan2(vector_get_y_as_scalar(y), vector_get_y_as_scalar(x));
 		scalard z_ = scalar_atan2(vector_get_z_as_scalar(y), vector_get_z_as_scalar(x));
 		scalard w_ = scalar_atan2(vector_get_w_as_scalar(y), vector_get_w_as_scalar(x));
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return vector_set(x_, y_, z_, w_);
+#elif defined(RTM_SSE2_INTRINSICS)
 		// Do not use vector_set here. With vector_set, MSVC 19.51 for x64 (VS2026) returns the [xy] result
 		// in the place of the [zw] result. The cause is in the optimizer, not in _mm_unpacklo_pd. The shuffle
 		// changes the code enough to avoid the defect, but a small change can bring it back.

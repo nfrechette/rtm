@@ -44,7 +44,14 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator mask4d() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				const int64_t x_mask = x ? -1 : 0;
+				const int64_t y_mask = y ? -1 : 0;
+				const int64_t z_mask = z ? -1 : 0;
+				const int64_t w_mask = w ? -1 : 0;
+
+				return _mm256_castsi256_pd(_mm256_set_epi64x(w_mask, z_mask, y_mask, x_mask));
+#elif defined(RTM_SSE2_INTRINSICS)
 				const uint64_t x_mask = x ? 0xFFFFFFFFFFFFFFFFULL : 0;
 				const uint64_t y_mask = y ? 0xFFFFFFFFFFFFFFFFULL : 0;
 				const uint64_t z_mask = z ? 0xFFFFFFFFFFFFFFFFULL : 0;
@@ -77,7 +84,14 @@ namespace rtm
 
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator mask4q() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				const int64_t x_mask = x ? -1 : 0;
+				const int64_t y_mask = y ? -1 : 0;
+				const int64_t z_mask = z ? -1 : 0;
+				const int64_t w_mask = w ? -1 : 0;
+
+				return _mm256_set_epi64x(w_mask, z_mask, y_mask, x_mask);
+#elif defined(RTM_SSE2_INTRINSICS)
 				const uint64_t x_mask = x ? 0xFFFFFFFFFFFFFFFFULL : 0;
 				const uint64_t y_mask = y ? 0xFFFFFFFFFFFFFFFFULL : 0;
 				const uint64_t z_mask = z ? 0xFFFFFFFFFFFFFFFFULL : 0;
@@ -222,7 +236,9 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator mask4d() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				return _mm256_castsi256_pd(_mm256_set_epi64x(static_cast<int64_t>(w), static_cast<int64_t>(z), static_cast<int64_t>(y), static_cast<int64_t>(x)));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return mask4d{ _mm_castsi128_pd(_mm_set_epi64x(static_cast<int64_t>(y), static_cast<int64_t>(x))), _mm_castsi128_pd(_mm_set_epi64x(static_cast<int64_t>(w), static_cast<int64_t>(z))) };
 #elif defined(RTM_NEON64_INTRINSICS)
 				return mask4d{ vcombine_u64(vcreate_u64(x), vcreate_u64(y)), vcombine_u64(vcreate_u64(z), vcreate_u64(w)) };
@@ -235,7 +251,9 @@ namespace rtm
 
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator mask4q() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				return _mm256_set_epi64x(static_cast<int64_t>(w), static_cast<int64_t>(z), static_cast<int64_t>(y), static_cast<int64_t>(x));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return mask4q{ _mm_set_epi64x(static_cast<int64_t>(y), static_cast<int64_t>(x)), _mm_set_epi64x(static_cast<int64_t>(w), static_cast<int64_t>(z)) };
 #elif defined(RTM_NEON64_INTRINSICS)
 				return mask4q{ vcombine_u64(vcreate_u64(x), vcreate_u64(y)), vcombine_u64(vcreate_u64(z), vcreate_u64(w)) };

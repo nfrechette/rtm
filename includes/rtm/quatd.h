@@ -51,7 +51,9 @@ namespace rtm
 	/// Loads an unaligned quaternion from memory.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_load(const double* input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_loadu_pd(input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return quatd{ _mm_loadu_pd(input), _mm_loadu_pd(input + 2) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return quatd{ wasm_v128_load(input), wasm_v128_load(input + 2) };
@@ -65,7 +67,9 @@ namespace rtm
 	/// Loads an unaligned quat from memory.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_load(const float4d* input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_loadu_pd(&input->x);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return quatd{ _mm_loadu_pd(&input->x), _mm_loadu_pd(&input->z) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return quatd{ wasm_v128_load(&input->x), wasm_v128_load(&input->z) };
@@ -79,7 +83,9 @@ namespace rtm
 	/// Casts a vector4 to a quaternion.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL vector_to_quat(vector4d_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return input;
+#elif defined(RTM_SSE2_INTRINSICS)
 		return quatd{ input.xy, input.zw };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return quatd{ input.xy, input.zw };
@@ -93,7 +99,9 @@ namespace rtm
 	/// Casts a quaternion float32 variant to a float64 variant.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_cast(quatf_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_cvtps_pd(input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return quatd{ _mm_cvtps_pd(input), _mm_cvtps_pd(_mm_shuffle_ps(input, input, _MM_SHUFFLE(3, 2, 3, 2))) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return quatd{ wasm_f64x2_promote_low_f32x4(input), wasm_f64x2_promote_low_f32x4(wasm_i32x4_shuffle(input, input, 2, 3, 2, 3)) };
@@ -116,7 +124,9 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				return _mm_cvtsd_f64(_mm256_castpd256_pd128(input));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return _mm_cvtsd_f64(input.xy);
 #elif defined(RTM_WASM128_INTRINSICS)
 				return wasm_f64x2_extract_lane(input.xy, 0);
@@ -140,7 +150,9 @@ namespace rtm
 	/// Returns the quaternion [x] component (vector part).
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL quat_get_x_as_scalar(quatd_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return scalard{ _mm256_castpd256_pd128(input) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		return scalard{ input.xy };
 #else
 		return quat_get_x(input);
@@ -157,7 +169,10 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				const __m128d xy = _mm256_castpd256_pd128(input);
+				return _mm_cvtsd_f64(_mm_shuffle_pd(xy, xy, _MM_SHUFFLE2(0, 1)));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return _mm_cvtsd_f64(_mm_shuffle_pd(input.xy, input.xy, _MM_SHUFFLE2(0, 1)));
 #elif defined(RTM_WASM128_INTRINSICS)
 				return wasm_f64x2_extract_lane(input.xy, 1);
@@ -181,7 +196,10 @@ namespace rtm
 	/// Returns the quaternion [y] component (vector part).
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL quat_get_y_as_scalar(quatd_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128d xy = _mm256_castpd256_pd128(input);
+		return scalard{ _mm_shuffle_pd(xy, xy, _MM_SHUFFLE2(0, 1)) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		return scalard{ _mm_shuffle_pd(input.xy, input.xy, _MM_SHUFFLE2(0, 1)) };
 #else
 		return quat_get_y(input);
@@ -198,7 +216,9 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				return _mm_cvtsd_f64(_mm256_extractf128_pd(input, 1));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return _mm_cvtsd_f64(input.zw);
 #elif defined(RTM_WASM128_INTRINSICS)
 				return wasm_f64x2_extract_lane(input.zw, 0);
@@ -222,7 +242,9 @@ namespace rtm
 	/// Returns the quaternion [z] component (vector part).
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL quat_get_z_as_scalar(quatd_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return scalard{ _mm256_extractf128_pd(input, 1) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		return scalard{ input.zw };
 #else
 		return quat_get_z(input);
@@ -239,7 +261,10 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				const __m128d zw = _mm256_extractf128_pd(input, 1);
+				return _mm_cvtsd_f64(_mm_shuffle_pd(zw, zw, _MM_SHUFFLE2(0, 1)));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return _mm_cvtsd_f64(_mm_shuffle_pd(input.zw, input.zw, _MM_SHUFFLE2(0, 1)));
 #elif defined(RTM_WASM128_INTRINSICS)
 				return wasm_f64x2_extract_lane(input.zw, 1);
@@ -263,7 +288,10 @@ namespace rtm
 	/// Returns the quaternion [w] component (scalar part).
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE scalard RTM_SIMD_CALL quat_get_w_as_scalar(quatd_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128d zw = _mm256_extractf128_pd(input, 1);
+		return scalard{ _mm_shuffle_pd(zw, zw, _MM_SHUFFLE2(0, 1)) };
+#elif defined(RTM_SSE2_INTRINSICS)
 		return scalard{ _mm_shuffle_pd(input.zw, input.zw, _MM_SHUFFLE2(0, 1)) };
 #else
 		return quat_get_w(input);
@@ -273,7 +301,9 @@ namespace rtm
 	/// Sets the quaternion [x] component (vector part) and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_set_x(quatd_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return vector_set_x(input, lane_value);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return quatd{ _mm_move_sd(input.xy, _mm_set_sd(lane_value)), input.zw };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return quatd{ wasm_f64x2_replace_lane(input.xy, 0, lane_value), input.zw };
@@ -288,14 +318,20 @@ namespace rtm
 	/// Sets the quaternion [x] component (vector part) and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_set_x(quatd_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+		return vector_set_x(input, lane_value);
+#else
 		return quatd{ _mm_move_sd(input.xy, lane_value.value), input.zw };
+#endif
 	}
 #endif
 
 	/// Sets the quaternion [y] component (vector part) and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_set_y(quatd_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return vector_set_y(input, lane_value);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return quatd{ _mm_shuffle_pd(input.xy, _mm_set_sd(lane_value), _MM_SHUFFLE2(0, 0)), input.zw };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return quatd{ wasm_f64x2_replace_lane(input.xy, 1, lane_value), input.zw };
@@ -310,14 +346,20 @@ namespace rtm
 	/// Sets the quaternion [y] component (vector part) and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_set_y(quatd_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+		return vector_set_y(input, lane_value);
+#else
 		return quatd{ _mm_shuffle_pd(input.xy, lane_value.value, _MM_SHUFFLE2(0, 0)), input.zw };
+#endif
 	}
 #endif
 
 	/// Sets the quaternion [z] component (vector part) and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_set_z(quatd_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return vector_set_z(input, lane_value);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return quatd{ input.xy, _mm_move_sd(input.zw, _mm_set_sd(lane_value)) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return quatd{ input.xy, wasm_f64x2_replace_lane(input.zw, 0, lane_value) };
@@ -332,14 +374,20 @@ namespace rtm
 	/// Sets the quaternion [z] component (vector part) and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_set_z(quatd_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+		return vector_set_z(input, lane_value);
+#else
 		return quatd{ input.xy, _mm_move_sd(input.zw, lane_value.value) };
+#endif
 	}
 #endif
 
 	/// Sets the quaternion [w] component (scalar part) and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_set_w(quatd_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return vector_set_w(input, lane_value);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return quatd{ input.xy, _mm_shuffle_pd(input.zw, _mm_set_sd(lane_value), _MM_SHUFFLE2(0, 0)) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return quatd{ input.xy, wasm_f64x2_replace_lane(input.zw, 1, lane_value) };
@@ -356,14 +404,20 @@ namespace rtm
 	/// Sets the quaternion [w] component (scalar part) and returns the new value.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_set_w(quatd_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+		return vector_set_w(input, lane_value);
+#else
 		return quatd{ input.xy, _mm_shuffle_pd(input.zw, lane_value.value, _MM_SHUFFLE2(0, 0)) };
+#endif
 	}
 #endif
 
 	/// Writes a quaternion to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL quat_store(quatd_arg0 input, double* output) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm256_storeu_pd(output, input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(output, input.xy);
 		_mm_storeu_pd(output + 2, input.zw);
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -383,7 +437,9 @@ namespace rtm
 	/// Writes a quaternion to unaligned memory.
 	RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE void RTM_SIMD_CALL quat_store(quatd_arg0 input, float4d* output) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		_mm256_storeu_pd(&output->x, input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		_mm_storeu_pd(&output->x, input.xy);
 		_mm_storeu_pd(&output->z, input.zw);
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -414,7 +470,10 @@ namespace rtm
 	/// Returns the quaternion conjugate.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_conjugate(quatd_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		constexpr __m256d signs = RTM_VECTOR4D_MAKE(-0.0, -0.0, -0.0, 0.0);
+		return _mm256_xor_pd(input, signs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		constexpr __m128d signs_xy = RTM_VECTOR2D_MAKE(-0.0, -0.0);
 		constexpr __m128d signs_zw = RTM_VECTOR2D_MAKE(-0.0, 0.0);
 		return quatd{ _mm_xor_pd(input.xy, signs_xy), _mm_xor_pd(input.zw, signs_zw) };
@@ -430,7 +489,9 @@ namespace rtm
 	/// Adds two quaternions.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline quatd RTM_SIMD_CALL quat_add(quatd_arg0 lhs, quatd_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_add_pd(lhs, rhs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return quatd{ _mm_add_pd(lhs.xy, rhs.xy), _mm_add_pd(lhs.zw, rhs.zw) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return quatd{ wasm_f64x2_add(lhs.xy, rhs.xy), wasm_f64x2_add(lhs.zw, rhs.zw) };
@@ -446,7 +507,26 @@ namespace rtm
 	/// Multiplication order is as follow: local_to_world = quat_mul(local_to_object, object_to_world)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline quatd RTM_SIMD_CALL quat_mul(quatd_arg0 lhs, quatd_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		constexpr __m256d control_wzyx = RTM_VECTOR4D_MAKE(0.0, -0.0, 0.0, -0.0);
+		constexpr __m256d control_zwxy = RTM_VECTOR4D_MAKE(0.0, 0.0, -0.0, -0.0);
+		constexpr __m256d control_yxwz = RTM_VECTOR4D_MAKE(-0.0, 0.0, 0.0, -0.0);
+
+		const __m256d r_xxxx = vector_dup_x(rhs);
+		const __m256d r_yyyy = vector_dup_y(rhs);
+		const __m256d r_zzzz = vector_dup_z(rhs);
+		const __m256d r_wwww = vector_dup_w(rhs);
+
+		const __m256d l_zwxy = _mm256_permute2f128_pd(lhs, lhs, 0x01);
+		const __m256d l_wzyx = _mm256_permute_pd(l_zwxy, 0x5);
+		const __m256d l_yxwz = _mm256_permute_pd(lhs, 0x5);
+
+		const __m256d term0 = _mm256_mul_pd(lhs, r_wwww);
+		const __m256d term1 = _mm256_mul_pd(_mm256_xor_pd(l_yxwz, control_yxwz), r_zzzz);
+		const __m256d sum0 = RTM_VECTOR4D_MULV_ADD(_mm256_xor_pd(l_wzyx, control_wzyx), r_xxxx, term0);
+		const __m256d sum1 = RTM_VECTOR4D_MULV_ADD(_mm256_xor_pd(l_zwxy, control_zwxy), r_yyyy, term1);
+		return _mm256_add_pd(sum0, sum1);
+#elif defined(RTM_SSE2_INTRINSICS)
 		constexpr __m128d signs_pos_neg = RTM_VECTOR2D_MAKE(0.0, -0.0);
 		constexpr __m128d signs_neg_neg = RTM_VECTOR2D_MAKE(-0.0, -0.0);
 		constexpr __m128d signs_neg_pos = RTM_VECTOR2D_MAKE(-0.0, 0.0);
@@ -571,7 +651,9 @@ namespace rtm
 	/// Multiplies a quaternion with a scalar.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_mul(quatd_arg0 quat, double scalar) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_mul_pd(quat, _mm256_set1_pd(scalar));
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128d scalar_v = _mm_set1_pd(scalar);
 		return quatd{ _mm_mul_pd(quat.xy, scalar_v), _mm_mul_pd(quat.zw, scalar_v) };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -589,8 +671,12 @@ namespace rtm
 	/// Multiplies a quaternion with a scalar.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_mul(quatd_arg0 quat, scalard_arg1 scalar) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+		return _mm256_mul_pd(quat, vector_set(scalar));
+#else
 		const __m128d scalar_xx = _mm_shuffle_pd(scalar.value, scalar.value, _MM_SHUFFLE2(0, 0));
 		return quatd{ _mm_mul_pd(quat.xy, scalar_xx), _mm_mul_pd(quat.zw, scalar_xx) };
+#endif
 	}
 #endif
 
@@ -613,7 +699,9 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK inline RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				return vector_dot(lhs, rhs);
+#elif defined(RTM_SSE2_INTRINSICS)
 				const __m128d x2_y2 = _mm_mul_pd(lhs.xy, rhs.xy);
 				const __m128d z2_w2 = _mm_mul_pd(lhs.zw, rhs.zw);
 				const __m128d x2z2_y2w2 = _mm_add_pd(x2_y2, z2_w2);
@@ -661,7 +749,9 @@ namespace rtm
 	/// Quaternion dot product: lhs . rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline scalard RTM_SIMD_CALL quat_dot_as_scalar(quatd_arg0 lhs, quatd_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return vector_dot_as_scalar(lhs, rhs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128d x2_y2 = _mm_mul_pd(lhs.xy, rhs.xy);
 		const __m128d z2_w2 = _mm_mul_pd(lhs.zw, rhs.zw);
 		const __m128d x2z2_y2w2 = _mm_add_pd(x2_y2, z2_w2);
@@ -947,7 +1037,10 @@ namespace rtm
 	/// Returns a component wise negated quaternion.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_neg(quatd_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		constexpr __m256d signs = RTM_VECTOR4D_MAKE(-0.0, -0.0, -0.0, -0.0);
+		return _mm256_xor_pd(input, signs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		constexpr __m128d signs = RTM_VECTOR2D_MAKE(-0.0, -0.0);
 		return quatd{ _mm_xor_pd(input.xy, signs), _mm_xor_pd(input.zw, signs) };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -1118,7 +1211,9 @@ namespace rtm
 	/// Returns true if the input quaternion does not contain any NaN or Inf, otherwise false.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK inline bool RTM_SIMD_CALL quat_is_finite(quatd_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return vector_is_finite(input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128i abs_mask = _mm_set_epi64x(0x7FFFFFFFFFFFFFFFULL, 0x7FFFFFFFFFFFFFFFULL);
 		__m128d abs_input_xy = _mm_and_pd(input.xy, _mm_castsi128_pd(abs_mask));
 		__m128d abs_input_zw = _mm_and_pd(input.zw, _mm_castsi128_pd(abs_mask));
@@ -1157,7 +1252,9 @@ namespace rtm
 	/// Returns true if the two quaternions are equal component wise, otherwise false.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL quat_are_equal(quatd_arg0 lhs, quatd_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return vector_all_equal(lhs, rhs);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy_eq_pd = _mm_cmpeq_pd(lhs.xy, rhs.xy);
 		__m128d zw_eq_pd = _mm_cmpeq_pd(lhs.zw, rhs.zw);
 		return (_mm_movemask_pd(xy_eq_pd) & _mm_movemask_pd(zw_eq_pd)) == 3;
@@ -1207,7 +1304,9 @@ namespace rtm
 	/// may not be normalized.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_select(mask4d_arg0 mask, quatd_arg1 if_true, quatd_arg2 if_false) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_blendv_pd(if_false, if_true, mask);
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128d xy = RTM_VECTOR2D_SELECT(mask.xy, if_true.xy, if_false.xy);
 		__m128d zw = RTM_VECTOR2D_SELECT(mask.zw, if_true.zw, if_false.zw);
 		return quatd{ xy, zw };

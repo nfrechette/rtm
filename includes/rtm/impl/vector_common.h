@@ -112,7 +112,9 @@ namespace rtm
 	/// Creates a vector4 from all 4 components.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set(double x, double y, double z, double w) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_set_pd(w, z, y, x);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_set_pd(y, x), _mm_set_pd(w, z) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_f64x2_make(x, y), wasm_f64x2_make(z, w) };
@@ -126,7 +128,9 @@ namespace rtm
 	/// Creates a vector4 from the [xyz] components and sets [w] to 0.0.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set(double x, double y, double z) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_set_pd(0.0, z, y, x);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_set_pd(y, x), _mm_set_pd(0.0, z) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return vector4d{ wasm_f64x2_make(x, y), wasm_f64x2_make(z, 0.0) };
@@ -140,7 +144,9 @@ namespace rtm
 	/// Creates a vector4 from a single value for all 4 components.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set(double xyzw) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_set1_pd(xyzw);
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128d xyzw_pd = _mm_set1_pd(xyzw);
 		return vector4d{ xyzw_pd, xyzw_pd };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -160,7 +166,11 @@ namespace rtm
 	{
 		const __m128d xy = _mm_unpacklo_pd(x.value, y.value);
 		const __m128d zw = _mm_unpacklo_pd(z.value, w.value);
+#if defined(RTM_AVX_TYPES)
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(xy), zw, 1);
+#else
 		return vector4d{ xy, zw };
+#endif
 	}
 
 	/// Creates a vector4 from the [xyz] components and sets [w] to 0.0.
@@ -168,14 +178,27 @@ namespace rtm
 	{
 		const __m128d xy = _mm_unpacklo_pd(x.value, y.value);
 		const __m128d zw = _mm_unpacklo_pd(z.value, _mm_setzero_pd());
+#if defined(RTM_AVX_TYPES)
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(xy), zw, 1);
+#else
 		return vector4d{ xy, zw };
+#endif
 	}
 
 	/// Creates a vector4 from a single value for all 4 components.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set(scalard_arg0 xyzw) RTM_NO_EXCEPT
 	{
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		return _mm256_broadcastsd_pd(xyzw.value);
+	#else
+		const __m128d xyzw_pd = _mm_movedup_pd(xyzw.value);
+		return _mm256_insertf128_pd(_mm256_castpd128_pd256(xyzw_pd), xyzw_pd, 1);
+	#endif
+#else
 		const __m128d xyzw_pd = _mm_shuffle_pd(xyzw.value, xyzw.value, 0);
 		return vector4d{ xyzw_pd, xyzw_pd };
+#endif
 	}
 #endif
 
@@ -228,7 +251,9 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator vector4d() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				return _mm256_setzero_pd();
+#elif defined(RTM_SSE2_INTRINSICS)
 				const __m128d zero_pd = _mm_setzero_pd();
 				return vector4d{ zero_pd, zero_pd };
 #elif defined(RTM_NEON64_INTRINSICS)
@@ -274,7 +299,10 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator vector4d() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				constexpr __m256d constant = RTM_VECTOR4D_MAKE(get_constant64(x), get_constant64(y), get_constant64(z), get_constant64(w));
+				return constant;
+#elif defined(RTM_SSE2_INTRINSICS)
 				constexpr __m128d constant_xy = RTM_VECTOR2D_MAKE(get_constant64(x), get_constant64(y));
 				constexpr __m128d constant_zw = RTM_VECTOR2D_MAKE(get_constant64(z), get_constant64(w));
 				return vector4d{ constant_xy, constant_zw };
@@ -339,9 +367,13 @@ namespace rtm
 				case vector_unaligned_loader_width::vec4:
 				default:
 				{
+#if defined(RTM_AVX_TYPES)
+					return _mm256_loadu_pd(reinterpret_cast<const double*>(ptr));
+#else
 					vector4d result;
 					std::memcpy(&result, ptr, sizeof(vector4d));
 					return result;
+#endif
 				}
 				}
 			}
@@ -426,7 +458,9 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				return _mm_cvtsd_f64(_mm256_castpd256_pd128(value));
+#elif defined(RTM_SSE2_INTRINSICS)
 				return _mm_cvtsd_f64(value.xy);
 #elif defined(RTM_WASM128_INTRINSICS)
 				return wasm_f64x2_extract_lane(value.xy, 0);
@@ -440,7 +474,11 @@ namespace rtm
 #if defined(RTM_SSE2_INTRINSICS)
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator scalard() const RTM_NO_EXCEPT
 			{
+#if defined(RTM_AVX_TYPES)
+				return scalard{ _mm256_castpd256_pd128(value) };
+#else
 				return scalard{ value.xy };
+#endif
 			}
 #endif
 
@@ -521,7 +559,14 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				// min(min(x, z), min(y, w)) with the semantics of vector_min: all the code paths use this order
+				const __m128d xy = _mm256_castpd256_pd128(value);
+				const __m128d zw = _mm256_extractf128_pd(value, 1);
+				const __m128d xz_yw = _mm_min_pd(zw, xy);
+				const __m128d yw_yw = _mm_shuffle_pd(xz_yw, xz_yw, 1);
+				return _mm_cvtsd_f64(_mm_min_pd(yw_yw, xz_yw));
+#elif defined(RTM_SSE2_INTRINSICS)
 				// min(min(x, z), min(y, w)) with the semantics of vector_min: all the code paths use this order
 				__m128d xz_yw = _mm_min_pd(value.zw, value.xy);
 				__m128d yw_yw = _mm_shuffle_pd(xz_yw, xz_yw, 1);
@@ -550,7 +595,14 @@ namespace rtm
 		{
 			RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE RTM_SIMD_CALL operator double() const RTM_NO_EXCEPT
 			{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+				// max(max(x, z), max(y, w)) with the semantics of vector_max: all the code paths use this order
+				const __m128d xy = _mm256_castpd256_pd128(value);
+				const __m128d zw = _mm256_extractf128_pd(value, 1);
+				const __m128d xz_yw = _mm_max_pd(zw, xy);
+				const __m128d yw_yw = _mm_shuffle_pd(xz_yw, xz_yw, 1);
+				return _mm_cvtsd_f64(_mm_max_pd(yw_yw, xz_yw));
+#elif defined(RTM_SSE2_INTRINSICS)
 				// max(max(x, z), max(y, w)) with the semantics of vector_max: all the code paths use this order
 				__m128d xz_yw = _mm_max_pd(value.zw, value.xy);
 				__m128d yw_yw = _mm_shuffle_pd(xz_yw, xz_yw, 1);

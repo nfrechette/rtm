@@ -40,7 +40,14 @@ namespace rtm
 	/// Returns the mask4q [x] component.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE uint64_t RTM_SIMD_CALL mask_get_x(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+#if defined(RTM_ARCH_X64)
+		return static_cast<uint64_t>(_mm_cvtsi128_si64(_mm256_castsi256_si128(input)));
+#else
+		// Just sign extend on 32bit systems
+		return static_cast<uint64_t>(_mm_cvtsi128_si32(_mm256_castsi256_si128(input)));
+#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 #if defined(RTM_ARCH_X64)
 		return static_cast<uint64_t>(_mm_cvtsi128_si64(input.xy));
 #else
@@ -59,7 +66,15 @@ namespace rtm
 	/// Returns the mask4q [y] component.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE uint64_t RTM_SIMD_CALL mask_get_y(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128i xy = _mm256_castsi256_si128(input);
+#if defined(RTM_ARCH_X64)
+		return static_cast<uint64_t>(_mm_cvtsi128_si64(_mm_shuffle_epi32(xy, _MM_SHUFFLE(3, 2, 3, 2))));
+#else
+		// Just sign extend on 32bit systems
+		return static_cast<uint64_t>(_mm_cvtsi128_si32(_mm_shuffle_epi32(xy, _MM_SHUFFLE(3, 2, 3, 2))));
+#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 #if defined(RTM_ARCH_X64)
 		return static_cast<uint64_t>(_mm_cvtsi128_si64(_mm_shuffle_epi32(input.xy, _MM_SHUFFLE(3, 2, 3, 2))));
 #else
@@ -78,7 +93,14 @@ namespace rtm
 	/// Returns the mask4q [z] component.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE uint64_t RTM_SIMD_CALL mask_get_z(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+#if defined(RTM_ARCH_X64)
+		return static_cast<uint64_t>(_mm_cvtsi128_si64(_mm256_extractf128_si256(input, 1)));
+#else
+		// Just sign extend on 32bit systems
+		return static_cast<uint64_t>(_mm_cvtsi128_si32(_mm256_extractf128_si256(input, 1)));
+#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 #if defined(RTM_ARCH_X64)
 		return static_cast<uint64_t>(_mm_cvtsi128_si64(input.zw));
 #else
@@ -97,7 +119,15 @@ namespace rtm
 	/// Returns the mask4q [w] component.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE uint64_t RTM_SIMD_CALL mask_get_w(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128i zw = _mm256_extractf128_si256(input, 1);
+#if defined(RTM_ARCH_X64)
+		return static_cast<uint64_t>(_mm_cvtsi128_si64(_mm_shuffle_epi32(zw, _MM_SHUFFLE(3, 2, 3, 2))));
+#else
+		// Just sign extend on 32bit systems
+		return static_cast<uint64_t>(_mm_cvtsi128_si32(_mm_shuffle_epi32(zw, _MM_SHUFFLE(3, 2, 3, 2))));
+#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 #if defined(RTM_ARCH_X64)
 		return static_cast<uint64_t>(_mm_cvtsi128_si64(_mm_shuffle_epi32(input.zw, _MM_SHUFFLE(3, 2, 3, 2))));
 #else
@@ -116,7 +146,9 @@ namespace rtm
 	/// Returns true if all 4 components are true, otherwise false: all(input.xyzw != 0)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_all_true(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_castsi256_pd(input)) == 0xF;
+#elif defined(RTM_SSE2_INTRINSICS)
 		return (_mm_movemask_epi8(input.xy) & _mm_movemask_epi8(input.zw)) == 0xFFFF;
 #elif defined(RTM_WASM128_INTRINSICS)
 		return rtm_impl::mask4q_all_true(input.xy, input.zw);
@@ -130,7 +162,9 @@ namespace rtm
 	/// Returns true if all [xy] components are true, otherwise false: all(input.xy != 0)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_all_true2(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_castsi256_pd(input)) & 0x3) == 0x3;
+#elif defined(RTM_SSE2_INTRINSICS)
 		return _mm_movemask_epi8(input.xy) == 0xFFFF;
 #elif defined(RTM_WASM128_INTRINSICS)
 		return rtm_impl::mask2q_all_true(input.xy);
@@ -144,7 +178,9 @@ namespace rtm
 	/// Returns true if all [xyz] components are true, otherwise false: all(input.xyz != 0)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_all_true3(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_castsi256_pd(input)) & 0x7) == 0x7;
+#elif defined(RTM_SSE2_INTRINSICS)
 		return _mm_movemask_epi8(input.xy) == 0xFFFF && (_mm_movemask_epi8(input.zw) & 0x00FF) == 0x00FF;
 #elif defined(RTM_WASM128_INTRINSICS)
 		return rtm_impl::mask4q_all_true3(input.xy, input.zw);
@@ -158,7 +194,9 @@ namespace rtm
 	/// Returns true if any 4 components are true, otherwise false: any(input.xyzw != 0)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_any_true(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_movemask_pd(_mm256_castsi256_pd(input)) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		return (_mm_movemask_epi8(input.xy) | _mm_movemask_epi8(input.zw)) != 0;
 #elif defined(RTM_WASM128_INTRINSICS)
 		return rtm_impl::mask4q_any_true(input.xy, input.zw);
@@ -172,7 +210,9 @@ namespace rtm
 	/// Returns true if any [xy] components are true, otherwise false: any(input.xy != 0)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_any_true2(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_castsi256_pd(input)) & 0x3) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		return _mm_movemask_epi8(input.xy) != 0;
 #elif defined(RTM_WASM128_INTRINSICS)
 		return rtm_impl::mask2q_any_true(input.xy);
@@ -186,7 +226,9 @@ namespace rtm
 	/// Returns true if any [xyz] components are true, otherwise false: any(input.xyz != 0)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_any_true3(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return (_mm256_movemask_pd(_mm256_castsi256_pd(input)) & 0x7) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		return _mm_movemask_epi8(input.xy) != 0 || (_mm_movemask_epi8(input.zw) & 0x00FF) != 0;
 #elif defined(RTM_WASM128_INTRINSICS)
 		return rtm_impl::mask4q_any_true3(input.xy, input.zw);
@@ -200,7 +242,10 @@ namespace rtm
 	/// Returns true if all 4 components are equal, otherwise false: all(lhs.xyzw == rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_all_equal(mask4q_arg0 lhs, mask4q_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m256i diff = _mm256_castpd_si256(_mm256_xor_pd(_mm256_castsi256_pd(lhs), _mm256_castsi256_pd(rhs)));
+		return _mm256_testz_si256(diff, diff) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		// WARNING: SSE2 doesn't have a 64 bit int compare, we use 32 bit here and we assume
 		// that in a mask all bits are equal
 		__m128i xy_eq = _mm_cmpeq_epi32(lhs.xy, rhs.xy);
@@ -220,7 +265,10 @@ namespace rtm
 	/// Returns true if all [xy] components are equal, otherwise false: all(lhs.xy == rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_all_equal2(mask4q_arg0 lhs, mask4q_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128i diff = _mm_xor_si128(_mm256_castsi256_si128(lhs), _mm256_castsi256_si128(rhs));
+		return _mm_testz_si128(diff, diff) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		// WARNING: SSE2 doesn't have a 64 bit int compare, we use 32 bit here and we assume
 		// that in a mask all bits are equal
 		return _mm_movemask_epi8(_mm_cmpeq_epi32(lhs.xy, rhs.xy)) == 0xFFFF;
@@ -238,7 +286,16 @@ namespace rtm
 	/// Returns true if all [xyz] components are equal, otherwise false: all(lhs.xyz == rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_all_equal3(mask4q_arg0 lhs, mask4q_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		const __m256i eq = _mm256_cmpeq_epi64(lhs, rhs);
+		return (_mm256_movemask_pd(_mm256_castsi256_pd(eq)) & 0x7) == 0x7;
+	#else
+		const __m128i xy_eq = _mm_cmpeq_epi64(_mm256_castsi256_si128(lhs), _mm256_castsi256_si128(rhs));
+		const __m128i zw_eq = _mm_cmpeq_epi64(_mm256_extractf128_si256(lhs, 1), _mm256_extractf128_si256(rhs, 1));
+		return _mm_movemask_pd(_mm_castsi128_pd(xy_eq)) == 0x3 && (_mm_movemask_pd(_mm_castsi128_pd(zw_eq)) & 0x1) != 0;
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		// WARNING: SSE2 doesn't have a 64 bit int compare, we use 32 bit here and we assume
 		// that in a mask all bits are equal
 		__m128i xy_eq = _mm_cmpeq_epi32(lhs.xy, rhs.xy);
@@ -258,7 +315,16 @@ namespace rtm
 	/// Returns true if any 4 components are equal, otherwise false: any(lhs.xyzw == rhs.xyzw)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_any_equal(mask4q_arg0 lhs, mask4q_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		const __m256i eq = _mm256_cmpeq_epi64(lhs, rhs);
+		return _mm256_movemask_pd(_mm256_castsi256_pd(eq)) != 0;
+	#else
+		const __m128i xy_eq = _mm_cmpeq_epi64(_mm256_castsi256_si128(lhs), _mm256_castsi256_si128(rhs));
+		const __m128i zw_eq = _mm_cmpeq_epi64(_mm256_extractf128_si256(lhs, 1), _mm256_extractf128_si256(rhs, 1));
+		return (_mm_movemask_pd(_mm_castsi128_pd(xy_eq)) | _mm_movemask_pd(_mm_castsi128_pd(zw_eq))) != 0;
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		// WARNING: SSE2 doesn't have a 64 bit int compare, we use 32 bit here and we assume
 		// that in a mask all bits are equal
 		__m128i xy_eq = _mm_cmpeq_epi32(lhs.xy, rhs.xy);
@@ -278,7 +344,10 @@ namespace rtm
 	/// Returns true if any [xy] components are equal, otherwise false: any(lhs.xy == rhs.xy)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_any_equal2(mask4q_arg0 lhs, mask4q_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m128i eq = _mm_cmpeq_epi64(_mm256_castsi256_si128(lhs), _mm256_castsi256_si128(rhs));
+		return _mm_movemask_pd(_mm_castsi128_pd(eq)) != 0;
+#elif defined(RTM_SSE2_INTRINSICS)
 		// WARNING: SSE2 doesn't have a 64 bit int compare, we use 32 bit here and we assume
 		// that in a mask all bits are equal
 		return _mm_movemask_epi8(_mm_cmpeq_epi32(lhs.xy, rhs.xy)) != 0;
@@ -296,7 +365,16 @@ namespace rtm
 	/// Returns true if any [xyz] components are equal, otherwise false: any(lhs.xyz == rhs.xyz)
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE bool RTM_SIMD_CALL mask_any_equal3(mask4q_arg0 lhs, mask4q_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		const __m256i eq = _mm256_cmpeq_epi64(lhs, rhs);
+		return (_mm256_movemask_pd(_mm256_castsi256_pd(eq)) & 0x7) != 0;
+	#else
+		const __m128i xy_eq = _mm_cmpeq_epi64(_mm256_castsi256_si128(lhs), _mm256_castsi256_si128(rhs));
+		const __m128i zw_eq = _mm_cmpeq_epi64(_mm256_extractf128_si256(lhs, 1), _mm256_extractf128_si256(rhs, 1));
+		return _mm_movemask_pd(_mm_castsi128_pd(xy_eq)) != 0 || (_mm_movemask_pd(_mm_castsi128_pd(zw_eq)) & 0x1) != 0;
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		// WARNING: SSE2 doesn't have a 64 bit int compare, we use 32 bit here and we assume
 		// that in a mask all bits are equal
 		__m128i xy_eq = _mm_cmpeq_epi32(lhs.xy, rhs.xy);
@@ -316,7 +394,13 @@ namespace rtm
 	/// Per component logical AND between the inputs: lhs & rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4q RTM_SIMD_CALL mask_and(mask4q_arg0 lhs, mask4q_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		return _mm256_and_si256(lhs, rhs);
+	#else
+		return _mm256_castpd_si256(_mm256_and_pd(_mm256_castsi256_pd(lhs), _mm256_castsi256_pd(rhs)));
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128i xy = _mm_and_si128(lhs.xy, rhs.xy);
 		__m128i zw = _mm_and_si128(lhs.zw, rhs.zw);
 		return mask4q{ xy, zw };
@@ -346,7 +430,13 @@ namespace rtm
 	/// Per component logical OR between the inputs: lhs | rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4q RTM_SIMD_CALL mask_or(mask4q_arg0 lhs, mask4q_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		return _mm256_or_si256(lhs, rhs);
+	#else
+		return _mm256_castpd_si256(_mm256_or_pd(_mm256_castsi256_pd(lhs), _mm256_castsi256_pd(rhs)));
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128i xy = _mm_or_si128(lhs.xy, rhs.xy);
 		__m128i zw = _mm_or_si128(lhs.zw, rhs.zw);
 		return mask4q{ xy, zw };
@@ -376,7 +466,13 @@ namespace rtm
 	/// Per component logical XOR between the inputs: lhs ^ rhs
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4q RTM_SIMD_CALL mask_xor(mask4q_arg0 lhs, mask4q_arg1 rhs) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_AVX2_INTRINSICS)
+		return _mm256_xor_si256(lhs, rhs);
+	#else
+		return _mm256_castpd_si256(_mm256_xor_pd(_mm256_castsi256_pd(lhs), _mm256_castsi256_pd(rhs)));
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		__m128i xy = _mm_xor_si128(lhs.xy, rhs.xy);
 		__m128i zw = _mm_xor_si128(lhs.zw, rhs.zw);
 		return mask4q{ xy, zw };
@@ -406,7 +502,14 @@ namespace rtm
 	/// Per component logical NOT of the input: ~input
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE mask4q RTM_SIMD_CALL mask_not(mask4q_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		const __m256i true_mask = _mm256_set1_epi64x(-1);
+	#if defined(RTM_AVX2_INTRINSICS)
+		return _mm256_andnot_si256(input, true_mask);
+	#else
+		return _mm256_castpd_si256(_mm256_andnot_pd(_mm256_castsi256_pd(input), _mm256_castsi256_pd(true_mask)));
+	#endif
+#elif defined(RTM_SSE2_INTRINSICS)
 		const __m128i true_mask = _mm_set_epi64x(0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL);
 		__m128i xy = _mm_andnot_si128(input.xy, true_mask);
 		__m128i zw = _mm_andnot_si128(input.zw, true_mask);
