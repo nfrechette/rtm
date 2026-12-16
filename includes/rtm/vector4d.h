@@ -3300,6 +3300,30 @@ namespace rtm
 	}
 #endif
 
+#if defined(RTM_AVX_TYPES)
+	namespace rtm_impl
+	{
+		//////////////////////////////////////////////////////////////////////////
+		// Returns _mm256_blend_pd(input0, input1, mask).
+		//////////////////////////////////////////////////////////////////////////
+		template<int mask>
+		RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE __m256d RTM_SIMD_CALL vector_mix_blend_pd(__m256d input0, __m256d input1) RTM_NO_EXCEPT
+		{
+	#if defined(RTM_COMPILER_MSVC) && defined(RTM_ARCH_X86) && defined(RTM_AVX_INTRINSICS)
+			// MSVC 19.44 and 19.51 for x86 with AVX remove the blend when the mask is 1 and input1 is zero.
+			// The result is then input0. Move the low lane and insert it to get the same result as the blend.
+			if (static_condition<mask == 1>::test())
+			{
+				const __m128d lo = _mm_move_sd(_mm256_castpd256_pd128(input0), _mm256_castpd256_pd128(input1));
+				return _mm256_insertf128_pd(input0, lo, 0);
+			}
+	#endif
+
+			return _mm256_blend_pd(input0, input1, mask);
+		}
+	}
+#endif
+
 #if defined(RTM_SSE4_INTRINSICS)
 	namespace rtm_impl
 	{
@@ -3391,7 +3415,7 @@ namespace rtm
 		if (rtm_impl::static_condition<(comp0 == mix4::x || comp0 == mix4::a) && (comp1 == mix4::y || comp1 == mix4::b) && (comp2 == mix4::z || comp2 == mix4::c) && (comp3 == mix4::w || comp3 == mix4::d)>::test())
 		{
 			constexpr int mask = (comp0 == mix4::a ? 1 : 0) | (comp1 == mix4::b ? 2 : 0) | (comp2 == mix4::c ? 4 : 0) | (comp3 == mix4::d ? 8 : 0);
-			return _mm256_blend_pd(input0, input1, mask);
+			return rtm_impl::vector_mix_blend_pd<mask>(input0, input1);
 		}
 
 		// In-lane shuffle: input0 in [x, z] positions and input1 in [y, w] positions
