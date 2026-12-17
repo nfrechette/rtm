@@ -633,7 +633,14 @@ namespace rtm
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_x(vector4d_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
 #if defined(RTM_AVX_TYPES)
+	#if defined(RTM_COMPILER_MSVC) && RTM_COMPILER_MSVC < 1952
+		// MSVC before 19.52 has an optimizer bug when two _mm256_blend_pd calls share the same second operand.
+		// It adds the two masks instead of a bitwise OR, which selects the wrong lane.
+		const __m128d xy = _mm_move_sd(_mm256_castpd256_pd128(input), _mm_set_sd(lane_value));
+		return _mm256_insertf128_pd(input, xy, 0);
+	#else
 		return _mm256_blend_pd(input, _mm256_set1_pd(lane_value), 0x1);
+	#endif
 #elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_move_sd(input.xy, _mm_set_sd(lane_value)), input.zw };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -650,7 +657,14 @@ namespace rtm
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_x(vector4d_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
 #if defined(RTM_AVX_TYPES)
+	#if defined(RTM_COMPILER_MSVC) && RTM_COMPILER_MSVC < 1952
+		// MSVC before 19.52 has an optimizer bug when two _mm256_blend_pd calls share the same second operand.
+		// It adds the two masks instead of a bitwise OR, which selects the wrong lane.
+		const __m128d xy = _mm_move_sd(_mm256_castpd256_pd128(input), lane_value.value);
+		return _mm256_insertf128_pd(input, xy, 0);
+	#else
 		return _mm256_blend_pd(input, _mm256_castpd128_pd256(lane_value.value), 0x1);
+	#endif
 #else
 		return vector4d{ _mm_move_sd(input.xy, lane_value.value), input.zw };
 #endif
@@ -661,7 +675,14 @@ namespace rtm
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_y(vector4d_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
 #if defined(RTM_AVX_TYPES)
+	#if defined(RTM_COMPILER_MSVC) && RTM_COMPILER_MSVC < 1952
+		// MSVC before 19.52 has an optimizer bug when two _mm256_blend_pd calls share the same second operand.
+		// It adds the two masks instead of a bitwise OR, which selects the wrong lane.
+		const __m128d xy = _mm_shuffle_pd(_mm256_castpd256_pd128(input), _mm_set_sd(lane_value), _MM_SHUFFLE2(0, 0));
+		return _mm256_insertf128_pd(input, xy, 0);
+	#else
 		return _mm256_blend_pd(input, _mm256_set1_pd(lane_value), 0x2);
+	#endif
 #elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ _mm_shuffle_pd(input.xy, _mm_set_sd(lane_value), _MM_SHUFFLE2(0, 0)), input.zw };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -678,7 +699,14 @@ namespace rtm
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_y(vector4d_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
 #if defined(RTM_AVX_TYPES)
+	#if defined(RTM_COMPILER_MSVC) && RTM_COMPILER_MSVC < 1952
+		// MSVC before 19.52 has an optimizer bug when two _mm256_blend_pd calls share the same second operand.
+		// It adds the two masks instead of a bitwise OR, which selects the wrong lane.
+		const __m128d xy = _mm_shuffle_pd(_mm256_castpd256_pd128(input), lane_value.value, _MM_SHUFFLE2(0, 0));
+		return _mm256_insertf128_pd(input, xy, 0);
+	#else
 		return _mm256_blend_pd(input, _mm256_castpd128_pd256(_mm_movedup_pd(lane_value.value)), 0x2);
+	#endif
 #else
 		return vector4d{ _mm_shuffle_pd(input.xy, lane_value.value, _MM_SHUFFLE2(0, 0)), input.zw };
 #endif
@@ -689,7 +717,14 @@ namespace rtm
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_z(vector4d_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
 #if defined(RTM_AVX_TYPES)
+	#if defined(RTM_COMPILER_MSVC) && RTM_COMPILER_MSVC < 1952
+		// MSVC before 19.52 has an optimizer bug when two _mm256_blend_pd calls share the same second operand.
+		// It adds the two masks instead of a bitwise OR, which selects the wrong lane.
+		const __m128d zw = _mm_move_sd(_mm256_extractf128_pd(input, 1), _mm_set_sd(lane_value));
+		return _mm256_insertf128_pd(input, zw, 1);
+	#else
 		return _mm256_blend_pd(input, _mm256_set1_pd(lane_value), 0x4);
+	#endif
 #elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ input.xy, _mm_move_sd(input.zw, _mm_set_sd(lane_value)) };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -706,7 +741,14 @@ namespace rtm
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_z(vector4d_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
 #if defined(RTM_AVX_TYPES)
+	#if defined(RTM_COMPILER_MSVC) && RTM_COMPILER_MSVC < 1952
+		// MSVC before 19.52 has an optimizer bug when two _mm256_blend_pd calls share the same second operand.
+		// It adds the two masks instead of a bitwise OR, which selects the wrong lane.
+		const __m128d zw = _mm_move_sd(_mm256_extractf128_pd(input, 1), lane_value.value);
+		return _mm256_insertf128_pd(input, zw, 1);
+	#else
 		return _mm256_blend_pd(input, _mm256_insertf128_pd(input, lane_value.value, 1), 0x4);
+	#endif
 #else
 		return vector4d{ input.xy, _mm_move_sd(input.zw, lane_value.value) };
 #endif
@@ -717,7 +759,14 @@ namespace rtm
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_w(vector4d_arg0 input, double lane_value) RTM_NO_EXCEPT
 	{
 #if defined(RTM_AVX_TYPES)
+	#if defined(RTM_COMPILER_MSVC) && RTM_COMPILER_MSVC < 1952
+		// MSVC before 19.52 has an optimizer bug when two _mm256_blend_pd calls share the same second operand.
+		// It adds the two masks instead of a bitwise OR, which selects the wrong lane.
+		const __m128d zw = _mm_shuffle_pd(_mm256_extractf128_pd(input, 1), _mm_set_sd(lane_value), _MM_SHUFFLE2(0, 0));
+		return _mm256_insertf128_pd(input, zw, 1);
+	#else
 		return _mm256_blend_pd(input, _mm256_set1_pd(lane_value), 0x8);
+	#endif
 #elif defined(RTM_SSE2_INTRINSICS)
 		return vector4d{ input.xy, _mm_shuffle_pd(input.zw, _mm_set_sd(lane_value), _MM_SHUFFLE2(0, 0)) };
 #elif defined(RTM_WASM128_INTRINSICS)
@@ -734,9 +783,11 @@ namespace rtm
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE vector4d RTM_SIMD_CALL vector_set_w(vector4d_arg0 input, scalard_arg2 lane_value) RTM_NO_EXCEPT
 	{
 #if defined(RTM_AVX_TYPES)
-	#if defined(RTM_AVX2_INTRINSICS)
+	#if defined(RTM_AVX2_INTRINSICS) && !(defined(RTM_COMPILER_MSVC) && RTM_COMPILER_MSVC < 1952)
 		return _mm256_blend_pd(input, _mm256_broadcastsd_pd(lane_value.value), 0x8);
 	#else
+		// MSVC before 19.52 has an optimizer bug when two _mm256_blend_pd calls share the same second operand.
+		// It adds the two masks instead of a bitwise OR, which selects the wrong lane.
 		const __m128d zw = _mm_shuffle_pd(_mm256_extractf128_pd(input, 1), lane_value.value, _MM_SHUFFLE2(0, 0));
 		return _mm256_insertf128_pd(input, zw, 1);
 	#endif
