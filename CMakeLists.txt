@@ -9,6 +9,7 @@ include(CMakePlatforms)
 
 set(USE_AVX_INSTRUCTIONS false CACHE BOOL "Use AVX instructions")
 set(USE_AVX2_INSTRUCTIONS false CACHE BOOL "Use AVX2 instructions")
+set(USE_AVX_TYPES true CACHE BOOL "Use 256-bit AVX registers for 64-bit vector types")
 set(USE_SIMD_INSTRUCTIONS true CACHE BOOL "Use SIMD instructions")
 set(WITH_VECTOR_MIX_TESTS false CACHE BOOL "Enable vector_mix unit tests")
 set(USE_FAST_MATH false CACHE BOOL "Compile the include validation with fast math")

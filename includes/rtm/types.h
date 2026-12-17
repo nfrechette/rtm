@@ -47,41 +47,57 @@ namespace rtm
 	/// The [x], [y], and [z] components use the Hamilton rule (ij = k) and the bivector basis e32, e13, and e21.
 	/// A positive angle around the Z axis turns the X axis onto the Y axis.
 	/// For more information, refer to the quaternion conventions in docs/api_conventions.md.
+#if defined(RTM_AVX_TYPES)
+	using quatd = __m256d;
+#else
 	struct quatd
 	{
 		__m128d xy;
 		__m128d zw;
 	};
+#endif
 
 	/// A 4D vector.
 	using vector4f = __m128;
 
 	/// A 4D vector.
+#if defined(RTM_AVX_TYPES)
+	using vector4d = __m256d;
+#else
 	struct vector4d
 	{
 		__m128d xy;
 		__m128d zw;
 	};
+#endif
 
 	/// A 4x32 bit vector comparison mask for 32 bit floats: ~0 if true, 0 otherwise.
 	using mask4f = __m128;
 
 	/// A 4x64 bit vector comparison mask for 64 bit floats: ~0 if true, 0 otherwise.
+#if defined(RTM_AVX_TYPES)
+	using mask4d = __m256d;
+#else
 	struct mask4d
 	{
 		__m128d xy;
 		__m128d zw;
 	};
+#endif
 
 	/// A 4x32 bit vector comparison mask: ~0 if true, 0 otherwise.
 	using mask4i = __m128i;
 
 	/// A 4x64 bit vector comparison mask: ~0 if true, 0 otherwise.
+#if defined(RTM_AVX_TYPES)
+	using mask4q = __m256i;
+#else
 	struct mask4q
 	{
 		__m128i xy;
 		__m128i zw;
 	};
+#endif
 #elif defined(RTM_NEON_INTRINSICS)
 	/// A quaternion: the [xyz] components are the vector (imaginary) part and the [w] component is the scalar (real) part.
 	/// It accurately represents a 3D rotation with no gimbal lock as long as it is kept normalized.

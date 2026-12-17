@@ -53,7 +53,9 @@ namespace rtm
 	/// Creates a quaternion from all 4 components.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatd RTM_SIMD_CALL quat_set(double x, double y, double z, double w) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_set_pd(w, z, y, x);
+#elif defined(RTM_SSE2_INTRINSICS)
 		return quatd{ _mm_set_pd(y, x), _mm_set_pd(w, z) };
 #elif defined(RTM_WASM128_INTRINSICS)
 		return quatd{ wasm_f64x2_make(x, y), wasm_f64x2_make(z, w) };

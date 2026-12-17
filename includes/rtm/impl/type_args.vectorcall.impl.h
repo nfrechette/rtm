@@ -96,6 +96,107 @@ namespace rtm
 	using mask4i_arg7 = const mask4i&;
 	using mask4i_argn = const mask4i&;
 
+#if defined(RTM_AVX_TYPES)
+	// With AVX vector4d, vector4d, quatd, mask4d, and mask4q each use 1 register.
+	// Thus the first 6 arguments can use registers, and aggregates of up to 4 vectors are HVAs.
+
+	using vector4d_arg0 = const vector4d;
+	using vector4d_arg1 = const vector4d;
+	using vector4d_arg2 = const vector4d;
+	using vector4d_arg3 = const vector4d;
+	using vector4d_arg4 = const vector4d;
+	using vector4d_arg5 = const vector4d;
+	using vector4d_arg6 = const vector4d&;
+	using vector4d_arg7 = const vector4d&;
+	using vector4d_argn = const vector4d&;
+
+	using quatd_arg0 = const quatd;
+	using quatd_arg1 = const quatd;
+	using quatd_arg2 = const quatd;
+	using quatd_arg3 = const quatd;
+	using quatd_arg4 = const quatd;
+	using quatd_arg5 = const quatd;
+	using quatd_arg6 = const quatd&;
+	using quatd_arg7 = const quatd&;
+	using quatd_argn = const quatd&;
+
+	using mask4d_arg0 = const mask4d;
+	using mask4d_arg1 = const mask4d;
+	using mask4d_arg2 = const mask4d;
+	using mask4d_arg3 = const mask4d;
+	using mask4d_arg4 = const mask4d;
+	using mask4d_arg5 = const mask4d;
+	using mask4d_arg6 = const mask4d&;
+	using mask4d_arg7 = const mask4d&;
+	using mask4d_argn = const mask4d&;
+
+	using mask4q_arg0 = const mask4q;
+	using mask4q_arg1 = const mask4q;
+	using mask4q_arg2 = const mask4q;
+	using mask4q_arg3 = const mask4q;
+	using mask4q_arg4 = const mask4q;
+	using mask4q_arg5 = const mask4q;
+	using mask4q_arg6 = const mask4q&;
+	using mask4q_arg7 = const mask4q&;
+	using mask4q_argn = const mask4q&;
+
+	using vqf_arg0 = const vqf;
+	using vqf_arg1 = const vqf;
+	using vqf_argn = const vqf&;
+
+	using vqd_arg0 = const vqd;
+	using vqd_arg1 = const vqd;
+	using vqd_argn = const vqd&;
+
+	using vqsf_arg0 = const vqsf;
+	using vqsf_arg1 = const vqsf;
+	using vqsf_argn = const vqsf&;
+
+	using vqsd_arg0 = const vqsd;
+	using vqsd_arg1 = const vqsd;
+	using vqsd_argn = const vqsd&;
+
+	using vqvf_arg0 = const vqvf;
+	using vqvf_arg1 = const vqvf;
+	using vqvf_argn = const vqvf&;
+
+	using vqvd_arg0 = const vqvd;
+	using vqvd_arg1 = const vqvd;
+	using vqvd_argn = const vqvd&;
+
+	// A VQM transform has the same layout as a 3x4 matrix: 4 vectors. Thus it uses the same choices.
+	using vqmf_arg0 = const vqmf;
+	using vqmf_arg1 = const vqmf&;
+	using vqmf_argn = const vqmf&;
+
+	using vqmd_arg0 = const vqmd;
+	using vqmd_arg1 = const vqmd&;
+	using vqmd_argn = const vqmd&;
+
+	using matrix3x3f_arg0 = const matrix3x3f;
+	using matrix3x3f_arg1 = const matrix3x3f&;
+	using matrix3x3f_argn = const matrix3x3f&;
+
+	using matrix3x3d_arg0 = const matrix3x3d;
+	using matrix3x3d_arg1 = const matrix3x3d&;
+	using matrix3x3d_argn = const matrix3x3d&;
+
+	using matrix3x4f_arg0 = const matrix3x4f;
+	using matrix3x4f_arg1 = const matrix3x4f&;
+	using matrix3x4f_argn = const matrix3x4f&;
+
+	using matrix3x4d_arg0 = const matrix3x4d;
+	using matrix3x4d_arg1 = const matrix3x4d&;
+	using matrix3x4d_argn = const matrix3x4d&;
+
+	using matrix4x4f_arg0 = const matrix4x4f;
+	using matrix4x4f_arg1 = const matrix4x4f&;
+	using matrix4x4f_argn = const matrix4x4f&;
+
+	using matrix4x4d_arg0 = const matrix4x4d;
+	using matrix4x4d_arg1 = const matrix4x4d&;
+	using matrix4x4d_argn = const matrix4x4d&;
+#else
 	// With __vectorcall, an aggregate of up to 4 vectors of the same type (an HVA) can also use the 6 registers.
 	// The HVA arguments get the registers that remain after the other vector and scalar arguments get their registers.
 	// When not sufficient registers remain, the caller copies the HVA to the stack and passes a pointer to it.
@@ -201,6 +302,7 @@ namespace rtm
 	using matrix4x4d_arg0 = const matrix4x4d&;
 	using matrix4x4d_arg1 = const matrix4x4d&;
 	using matrix4x4d_argn = const matrix4x4d&;
+#endif
 #endif
 
 	RTM_IMPL_VERSION_NAMESPACE_END

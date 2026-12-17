@@ -33,6 +33,18 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 
 // This file contains helper macros to help improve code generation where required.
 
+#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_FMA_INTRINSICS)
+		/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
+		/// All three inputs must be an rtm::vector4d.
+		#define RTM_VECTOR4D_MULV_ADD(v0, v1, v2) _mm256_fmadd_pd((v0), (v1), (v2))
+	#else
+		/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
+		/// All three inputs must be an rtm::vector4d.
+		#define RTM_VECTOR4D_MULV_ADD(v0, v1, v2) _mm256_add_pd(_mm256_mul_pd((v0), (v1)), (v2))
+	#endif
+#endif
+
 #if defined(RTM_NEON64_INTRINSICS)
 	/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
 	/// All three inputs must be an rtm::vector4f.
@@ -171,6 +183,11 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 
 	/// Per component selection depending on the mask: mask != 0 ? if_true : if_false
 	#define RTM_VECTOR2D_SELECT(mask, if_true, if_false) _mm_blendv_pd(if_false, if_true, mask)
+
+	#if defined(RTM_AVX_TYPES)
+		/// Per component selection depending on the mask: mask != 0 ? if_true : if_false
+		#define RTM_VECTOR4D_SELECT(mask, if_true, if_false) _mm256_blendv_pd(if_false, if_true, mask)
+	#endif
 #elif defined(RTM_SSE2_INTRINSICS)
 	/// Per component selection depending on the mask: mask != 0 ? if_true : if_false
 	#define RTM_VECTOR4F_SELECT(mask, if_true, if_false) _mm_or_ps(_mm_andnot_ps(mask, if_false), _mm_and_ps(if_true, mask))
@@ -181,7 +198,19 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 	/// Per component selection depending on the mask: mask != 0 ? if_true : if_false
 	#define RTM_VECTOR4F_SELECT(mask, if_true, if_false) vbslq_f32(mask, if_true, if_false)
 
-	#if defined(RTM_NEON64_INTRINSICS)
+	#if defined(RTM_AVX_TYPES)
+	#if defined(RTM_FMA_INTRINSICS)
+		/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
+		/// All three inputs must be an rtm::vector4d.
+		#define RTM_VECTOR4D_MULV_ADD(v0, v1, v2) _mm256_fmadd_pd((v0), (v1), (v2))
+	#else
+		/// Per component multiplication/addition of the three inputs: v2 + (v0 * v1)
+		/// All three inputs must be an rtm::vector4d.
+		#define RTM_VECTOR4D_MULV_ADD(v0, v1, v2) _mm256_add_pd(_mm256_mul_pd((v0), (v1)), (v2))
+	#endif
+#endif
+
+#if defined(RTM_NEON64_INTRINSICS)
 		/// Per component selection depending on the mask: mask != 0 ? if_true : if_false
 		/// The mask must be a uint64x2_t and both values must be a float64x2_t.
 		#define RTM_VECTOR2D_SELECT(mask, if_true, if_false) vbslq_f64(mask, if_true, if_false)
@@ -204,12 +233,22 @@ RTM_IMPL_FILE_PRAGMA_PUSH
 
 		/// Creates a vector constant from its 2 components
 		#define RTM_VECTOR2D_MAKE(x, y) { { x, y } }
+
+		#if defined(RTM_AVX_TYPES)
+			/// Creates a vector constant from its 4 components
+			#define RTM_VECTOR4D_MAKE(x, y, z, w) { { x, y, z, w } }
+		#endif
 	#else
 		/// Creates a vector constant from its 4 components
 		#define RTM_VECTOR4F_MAKE(x, y, z, w) { x, y, z, w }
 
 		/// Creates a vector constant from its 2 components
 		#define RTM_VECTOR2D_MAKE(x, y) { x, y }
+
+		#if defined(RTM_AVX_TYPES)
+			/// Creates a vector constant from its 4 components
+			#define RTM_VECTOR4D_MAKE(x, y, z, w) { x, y, z, w }
+		#endif
 	#endif
 #elif defined(RTM_NEON_INTRINSICS)
 	// RTM_VECTOR4F_MAKE and RTM_VECTOR2D_MAKE are not defined for NEON

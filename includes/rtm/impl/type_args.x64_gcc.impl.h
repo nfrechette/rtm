@@ -97,6 +97,49 @@ namespace rtm
 	using mask4i_arg7 = const mask4i;
 	using mask4i_argn = const mask4i&;
 
+#if defined(RTM_AVX_TYPES)
+	// With AVX vector4d, the first 8 vector4d/quatd/mask4d/mask4q arguments use registers.
+
+	using vector4d_arg0 = const vector4d;
+	using vector4d_arg1 = const vector4d;
+	using vector4d_arg2 = const vector4d;
+	using vector4d_arg3 = const vector4d;
+	using vector4d_arg4 = const vector4d;
+	using vector4d_arg5 = const vector4d;
+	using vector4d_arg6 = const vector4d;
+	using vector4d_arg7 = const vector4d;
+	using vector4d_argn = const vector4d&;
+
+	using quatd_arg0 = const quatd;
+	using quatd_arg1 = const quatd;
+	using quatd_arg2 = const quatd;
+	using quatd_arg3 = const quatd;
+	using quatd_arg4 = const quatd;
+	using quatd_arg5 = const quatd;
+	using quatd_arg6 = const quatd;
+	using quatd_arg7 = const quatd;
+	using quatd_argn = const quatd&;
+
+	using mask4d_arg0 = const mask4d;
+	using mask4d_arg1 = const mask4d;
+	using mask4d_arg2 = const mask4d;
+	using mask4d_arg3 = const mask4d;
+	using mask4d_arg4 = const mask4d;
+	using mask4d_arg5 = const mask4d;
+	using mask4d_arg6 = const mask4d;
+	using mask4d_arg7 = const mask4d;
+	using mask4d_argn = const mask4d&;
+
+	using mask4q_arg0 = const mask4q;
+	using mask4q_arg1 = const mask4q;
+	using mask4q_arg2 = const mask4q;
+	using mask4q_arg3 = const mask4q;
+	using mask4q_arg4 = const mask4q;
+	using mask4q_arg5 = const mask4q;
+	using mask4q_arg6 = const mask4q;
+	using mask4q_arg7 = const mask4q;
+	using mask4q_argn = const mask4q&;
+#else
 	// gcc does not appear to support passing and returning aggregates by register
 	// Non-scalar types using doubles are aggregate types
 
@@ -139,6 +182,7 @@ namespace rtm
 	using mask4q_arg6 = const mask4q&;
 	using mask4q_arg7 = const mask4q&;
 	using mask4q_argn = const mask4q&;
+#endif
 
 	using vqf_arg0 = const vqf&;
 	using vqf_arg1 = const vqf&;

@@ -90,7 +90,9 @@ namespace rtm
 	/// Casts a quaternion float64 variant to a float32 variant.
 	RTM_NO_DISCARD RTM_DISABLE_SECURITY_COOKIE_CHECK RTM_FORCE_INLINE quatf RTM_SIMD_CALL quat_cast(quatd_arg0 input) RTM_NO_EXCEPT
 	{
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+		return _mm256_cvtpd_ps(input);
+#elif defined(RTM_SSE2_INTRINSICS)
 		// Do not use _mm_shuffle_ps here. MSVC 19.34 to 19.44 removes the shuffle when [xy] and [zw]
 		// are the same constant, and the [zw] result is then 0.
 		return _mm_movelh_ps(_mm_cvtpd_ps(input.xy), _mm_cvtpd_ps(input.zw));

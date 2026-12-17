@@ -58,6 +58,10 @@
 		#if defined(__FMA__) || (defined(RTM_COMPILER_MSVC) && defined(__AVX2__))
 			#define RTM_FMA_INTRINSICS
 		#endif
+
+		#if defined(RTM_AVX_INTRINSICS) && !defined(RTM_NO_AVX_TYPES)
+			#define RTM_AVX_TYPES
+		#endif
 	#endif
 
 	#if defined(RTM_ARCH_ARM64)

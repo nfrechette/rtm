@@ -22,6 +22,10 @@
 		<DisplayString>({m128d_f64[0]}, {m128d_f64[1]})</DisplayString>
 	</Type>
 
+	<Type Name="__m256d" Priority="Low">
+		<DisplayString>({m256d_f64[0]}, {m256d_f64[1]}, {m256d_f64[2]}, {m256d_f64[3]})</DisplayString>
+	</Type>
+
 	<Type Name="rtm::vector4d" Priority="MediumLow">
 		<DisplayString>({x}, {y}, {z}, {w})</DisplayString>
 	</Type>

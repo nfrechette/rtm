@@ -69,6 +69,7 @@ def parse_argv():
 	misc = parser.add_argument_group(title='Miscellaneous')
 	misc.add_argument('-avx', dest='use_avx', action='store_true', help='Compile using AVX instructions on Windows, OS X, and Linux')
 	misc.add_argument('-avx2', dest='use_avx2', action='store_true', help='Compile using AVX2 instructions on Windows, OS X, and Linux')
+	misc.add_argument('-noavx_types', dest='use_avx_types', action='store_false', help='Disable 256-bit AVX register types (defines RTM_NO_AVX_TYPES)')
 	misc.add_argument('-nosimd', dest='use_simd', action='store_false', help='Compile without SIMD instructions')
 	misc.add_argument('-simd', dest='use_simd', action='store_true', help='Compile with default SIMD instructions')
 	misc.add_argument('-num_threads', help='No. to use while compiling and regressing')
@@ -85,7 +86,7 @@ def parse_argv():
 		num_threads = 4
 
 	parser.set_defaults(build=False, clean=False, clean_only=False, unit_test=False,
-		compiler=None, config='Release', cpu=None, cpp_version='11', use_avx=False, use_avx2=False, use_simd=True, num_threads=num_threads, tests_matching='', vector_mix_test=False, fast_math=False,
+		compiler=None, config='Release', cpu=None, cpp_version='11', use_avx=False, use_avx2=False, use_avx_types=True, use_simd=True, num_threads=num_threads, tests_matching='', vector_mix_test=False, fast_math=False,
 		bench=False, run_bench=False, pull_bench=False, analyze=False)
 
 	args = parser.parse_args()
@@ -420,6 +421,10 @@ def do_generate_solution(build_dir, cmake_script_dir, args):
 	if args.use_avx2:
 		print('Enabling AVX2 usage')
 		extra_switches.append('-DUSE_AVX2_INSTRUCTIONS:BOOL=true')
+
+	if not args.use_avx_types:
+		print('Disabling 256-bit AVX register types')
+		extra_switches.append('-DUSE_AVX_TYPES:BOOL=false')
 
 	if not args.use_simd:
 		print('Disabling SIMD instruction usage')

@@ -91,3 +91,8 @@
 // With C++17 and later, RTM_NO_DISCARD is [[nodiscard]]. With an earlier version, it is empty.
 // To use a different attribute, or none, define RTM_NO_DISCARD before you include RTM
 //#define RTM_NO_DISCARD
+
+// By default, when AVX is enabled, RTM stores vector4d, quatd, mask4d, and mask4q in one
+// 256-bit register. Define RTM_NO_AVX_TYPES to store them in two 128-bit registers instead.
+// Every translation unit that links together must use the same setting.
+//#define RTM_NO_AVX_TYPES

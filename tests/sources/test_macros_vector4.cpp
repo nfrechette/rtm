@@ -89,7 +89,29 @@ TEST_CASE("macros vector4f", "[math][macros][vector4]")
 
 TEST_CASE("macros vector4d", "[math][macros][vector4]")
 {
-#if defined(RTM_SSE2_INTRINSICS)
+#if defined(RTM_AVX_TYPES)
+	const double threshold = 0.0;	// Result must be binary exact!
+
+	const rtm::vector4d v0 = rtm::vector_set(1.0, -2.0, 3.5, 4.0);
+	const rtm::vector4d v1 = rtm::vector_set(-0.5, 3.0, 2.0, 0.25);
+	const rtm::vector4d v2 = rtm::vector_set(10.0, 20.0, -30.0, 40.0);
+
+	{
+		constexpr __m256d result = RTM_VECTOR4D_MAKE(1.0, -2.0, 3.5, 4.0);
+		CHECK(rtm::vector_all_near_equal(v0, result, threshold));
+	}
+
+	{
+		const rtm::mask4d mask = rtm::mask_set(true, false, false, true);
+		const rtm::vector4d result = RTM_VECTOR4D_SELECT(mask, v0, v2);
+		CHECK(rtm::vector_all_near_equal(rtm::vector_set(1.0, 20.0, -30.0, 4.0), result, threshold));
+	}
+
+	{
+		const rtm::vector4d result = RTM_VECTOR4D_MULV_ADD(v0, v1, v2);
+		CHECK(rtm::vector_all_near_equal(rtm::vector_set(9.5, 14.0, -23.0, 41.0), result, threshold));
+	}
+#elif defined(RTM_SSE2_INTRINSICS)
 	const double threshold = 0.0;	// Result must be binary exact!
 
 	const rtm::vector4d v0 = rtm::vector_set(1.0, -2.0, 3.5, 4.0);
